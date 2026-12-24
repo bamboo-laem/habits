@@ -1,0 +1,86 @@
+import { ChevronLeft, Download } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import { useApp, useHabits } from '../../app/AppContext';
+import { shouldInstallFirst } from '../../app/device';
+import { saveSettings, useSettings } from '../../app/useSettings';
+import type { CopyInfo } from '../../application/ports';
+import { RestoreFile } from '../../components/backup/RestoreFile';
+import { SafetyCopyList } from '../../components/backup/SafetyCopyList';
+import { useSaveBackup } from '../../components/backup/useSaveBackup';
+import { HabitIcon } from '../../components/HabitIcon';
+import { HabitName } from '../../components/HabitName';
+import { Segmented } from '../../components/Segmented';
+import { useSheets } from '../../components/Sheets';
+import styles from './SettingsPage.module.css';
+
+export function SettingsPage() {
+  const { weekStart } = useSettings();
+  return (
+    <main className={`page ${styles.page}`}>
+      <header className={styles.header}>
+        <Link to="/" aria-label="Back to Today"><ChevronLeft size={22} aria-hidden /></Link>
+        <h1>Settings</h1>
+      </header>
+      <Backup />
+      <Copies />
+      <Archived />
+      <section className={styles.section}>
+        <h2>Week starts on</h2>
+        <Segmented label="Week starts on" value={weekStart} onChange={(value) => saveSettings({ weekStart: value })}
+          options={[{ value: 1, label: 'Monday' }, { value: 0, label: 'Sunday' }]} />
+      </section>
+    </main>
+  );
+}
+
+function Backup() {
+  const { lastBackup } = useSettings();
+  const saveBackup = useSaveBackup();
+  const last = lastBackup && new Date(lastBackup).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+  return (
+    <section className={styles.section}>
+      <h2>Backup</h2>
+      <p className="muted">
+        {last ? `Last one made on ${last}.` : 'None made yet.'} Your habits are only on this phone, so keep a file somewhere else, such as iCloud Drive.
+        {shouldInstallFirst && ' The Home Screen app keeps its own habits. To move these there, make a backup here and restore it in the app.'}
+      </p>
+      <div className={styles.actions}>
+        <button type="button" className="button primary" onClick={() => void saveBackup()}><Download size={16} aria-hidden />Make a backup</button>
+        <RestoreFile />
+      </div>
+    </section>
+  );
+}
+
+function Copies() {
+  const { safety } = useApp();
+  // A restore or a deletion makes another copy.
+  const habits = useHabits();
+  const [copies, setCopies] = useState<CopyInfo[]>([]);
+  const load = useCallback(() => void safety.listCopies().then(setCopies, console.error), [safety]);
+  useEffect(load, [load, habits]);
+
+  return copies.length > 0 && (
+    <section className={styles.section}>
+      <h2>Safety copies</h2>
+      <p className="muted">Made by the app every day and before anything is deleted or replaced. They do not help if the phone is lost.</p>
+      <SafetyCopyList copies={copies} onRestored={load} />
+    </section>
+  );
+}
+
+function Archived() {
+  const archived = useHabits()?.filter((habit) => habit.archived) ?? [];
+  const { openHabit } = useSheets();
+  return archived.length > 0 && (
+    <section className={styles.section}>
+      <h2>Archived habits</h2>
+      {archived.map((habit) => (
+        <button key={habit.id} type="button" className={styles.archived} onClick={() => openHabit(habit)}>
+          <HabitIcon name={habit.icon} size={18} /><HabitName>{habit.name}</HabitName>
+        </button>
+      ))}
+    </section>
+  );
+}

@@ -1,0 +1,7 @@
+.field { position: relative; border-radius: 10px; overflow: clip; background: var(--bg); }
+.light { height: 56px; }
+/* Invisible, over the light. The middle of its 28px thumb is always on the habit's line. */
+.field input { position: absolute; top: 0; left: calc(5% - 14px); width: calc(90% + 28px); height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.field input::-webkit-slider-runnable-track { height: 56px; }
+.field input::-webkit-slider-thumb { width: 28px; height: 56px; -webkit-appearance: none; }
+.field:has(input:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }

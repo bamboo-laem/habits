@@ -1,0 +1,20 @@
+/* Chips look 32px tall and are 44px to the finger. The row runs to the edges of the sheet. */
+.ideas { display: flex; gap: 6px; margin: 4px calc(-1 * var(--page)) 8px; padding: 0 var(--page); overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: none; }
+.ideas, .ideas * { touch-action: pan-x; }
+.ideas button {
+  position: relative; isolation: isolate; flex: none; display: flex; align-items: center; gap: 6px; height: var(--tap); padding: 0 12px 0 10px;
+  font-size: 14px; font-weight: 500; transition: transform 120ms ease-out;
+}
+.ideas button::before { content: ''; position: absolute; z-index: -1; inset: 6px 0; border-radius: 10px; background: var(--surface-2); }
+.ideas button[aria-pressed='true'] { color: var(--bg); }
+.ideas button[aria-pressed='true']::before { background: var(--text); }
+.ideas button:active { transform: scale(0.95); }
+.ideas button:focus-visible { outline-offset: -3px; }
+
+.disclose { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--tap); margin-top: 6px; font-size: 14px; font-weight: 500; }
+.disclose:active { opacity: 0.7; }
+.disclose svg { margin-inline-end: -4px; color: var(--text-2); transition: transform 160ms ease-out; }
+.disclose[aria-expanded='true'] svg { transform: rotate(180deg); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.pair[hidden] { display: none; }
+.add { width: 100%; margin-top: 10px; }

@@ -1,0 +1,10 @@
+.light { flex: 0 0 200px; margin: calc(-14px - env(safe-area-inset-top, 0px)) calc(-1 * var(--side)) 8px; }
+.text { max-width: 38ch; margin-top: 6px; color: var(--text-2); }
+.steps { display: grid; gap: 6px; margin: 14px 0 10px; }
+.steps li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: center; min-height: 32px; }
+.steps svg { justify-self: center; color: var(--text-2); }
+.actions { display: grid; gap: 8px; margin-top: 16px; }
+.quiet { min-height: var(--tap); color: var(--text-2); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.copies { margin-top: 18px; }
+/* Without a tab bar, the space for it is not needed. */
+.alone { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }

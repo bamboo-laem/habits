@@ -1,0 +1,88 @@
+import { addIdea, expect, lamp, test } from './app';
+import { madeUpBackup, restore } from './backupFile';
+
+test('deleting and archiving can be undone, with the history', async ({ page }) => {
+  await restore(page, madeUpBackup(3, 40).json);
+  const open = page.getByRole('button', { name: 'Open Habit 1' });
+  await expect(lamp(page, 'Habit 1')).toContainText('40 days in a row');
+  for (const action of ['Delete', 'Archive']) {
+    await open.click();
+    await page.getByRole('button', { name: action }).click();
+    await expect(open).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(lamp(page, 'Habit 1')).toContainText('40 days in a row');
+  }
+  await page.reload();
+  await expect(open).toBeVisible();
+});
+
+test('an archived habit comes back from Settings', async ({ page }) => {
+  await restore(page, madeUpBackup(1, 5).json);
+  await page.getByRole('button', { name: 'Open Habit 1' }).click();
+  await page.getByRole('button', { name: 'Archive' }).click();
+  await expect(page.getByText('All your habits are archived.')).toBeVisible();
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Habit 1' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Restore' }).click();
+  await page.getByRole('link', { name: 'Back to Today' }).click();
+  await expect(lamp(page, 'Habit 1')).toBeVisible();
+});
+
+test('a failed save is reported and changes nothing', async ({ page }) => {
+  await page.goto('./');
+  await addIdea(page, 'Gym');
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => { throw new DOMException('The disk is full.', 'QuotaExceededError'); };
+  });
+  await lamp(page, 'Gym').click();
+  await expect(page.getByRole('status').filter({ hasText: 'That was not saved.' })).toBeVisible();
+  await expect(lamp(page, 'Gym')).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Open Gym' }).click();
+  await page.getByRole('button', { name: 'Archive' }).click();
+  await expect(page.getByRole('alert')).toContainText('That was not saved.');
+});
+
+test('missing habits are noticed and brought back from a safety copy', async ({ page }) => {
+  // The second restore makes a copy of the first.
+  await restore(page, madeUpBackup(3, 40).json);
+  await restore(page, madeUpBackup(3, 40).json);
+  await expect(lamp(page, 'Habit 1')).toContainText('40 days in a row');
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open('habit-tracker');
+    request.onerror = () => reject(new Error('Could not open.'));
+    request.onsuccess = () => {
+      const transaction = request.result.transaction(['habits', 'entries'], 'readwrite');
+      transaction.objectStore('habits').clear();
+      transaction.objectStore('entries').clear();
+      transaction.oncomplete = () => {
+        request.result.close();
+        resolve();
+      };
+    };
+  }));
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Your habits are missing' })).toBeVisible();
+  await page.getByRole('button', { name: /3 habits/ }).click();
+  await page.getByRole('button', { name: 'Restore this copy' }).click();
+  await expect(lamp(page, 'Habit 1')).toContainText('40 days in a row');
+});
+
+test('a bad backup is refused and changes nothing', async ({ page }) => {
+  await restore(page, madeUpBackup(1, 5).json);
+  await page.goto('./#/settings');
+  await page.getByLabel('Backup file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('nope') });
+  await expect(page.getByRole('alert')).toContainText('not a habit backup');
+  await page.goto('./#/');
+  await expect(lamp(page, 'Habit 1')).toBeVisible();
+});
+
+test('a backup that is due is asked for, and its date is remembered', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: () => false }));
+  await restore(page, madeUpBackup(2, 5).json);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Back up' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^habits-\d{4}-\d\d-\d\d\.json$/);
+  await expect(page.getByText('Time for a backup.')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(page.getByText(/^Last one made on .*\d{4}\./)).toBeVisible();
+});

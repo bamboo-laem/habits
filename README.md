@@ -1,5 +1,52 @@
 # Habits
 
-A private habit tracker for iPhone, shown as a spectrum of light.
+A private habit tracker for iPhone. It is a web app that installs to the Home Screen, works offline and
+keeps all data on the device. React, TypeScript, Vite and IndexedDB (through Dexie).
 
-This is a design preview with sample habits. It saves nothing. The real app will replace it at the same address.
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `npm run dev` | Start it at http://localhost:5173 |
+| `npm test` | Unit, storage and architecture tests |
+| `npm run e2e` | Browser tests, then a speed test with 60 habits over 5 years (uses installed Chrome) |
+| `npm run lint` / `npm run typecheck` | Static checks |
+| `npm run build` | Production build in `dist/` |
+| `npm run icons` | Redraw the app icons |
+
+## Structure
+
+Imports point one way. `tests/architecture.test.ts` fails if they do not.
+
+| Folder | Holds | May import |
+| --- | --- | --- |
+| `src/domain` | Dates, habits, streaks, statistics. Plain functions. | nothing |
+| `src/application` | Use cases, backup format, the `HabitRepository` interface | domain |
+| `src/data` | The IndexedDB repository, safety copies and saved preferences | domain, application |
+| `src/app` | React hooks, context and the shell around each screen | the above, but not the database |
+| `src/components` | Pieces used by more than one screen | the above |
+| `src/pages` | One folder per screen. Pages never import each other. | the above |
+| `src/main.tsx` | Connects the concrete classes | everything |
+
+## Where to change things
+
+- **Colors and font:** `src/theme/tokens.css`. The font, PT Root UI, is in `public/fonts` with its license, which asks that the files stay unmodified.
+- **Habit colors:** a habit's own color comes from its place in the spectrum, through `src/components/waveColor.ts`.
+- **Icons to choose from:** `src/components/habitIcons.ts`
+- **The light on Today:** `src/components/light`. `film.ts` turns light into pixels and `lines.ts` says what is painted.
+- **Starter habits:** `src/components/starterHabits.ts`
+- **Streak rules:** `src/domain/stats.ts`, with tests in `tests/stats.test.ts`
+- **Saved fields:** add a new `version()` in `src/data/dexieHabitRepository.ts`, raise `BACKUP_VERSION`, and handle old files in `src/application/backup.ts`
+- **Safety copies:** what is kept in `src/application/safetyCopy.ts`, when they are made in `src/application/safetyService.ts`
+
+## Put it on an iPhone
+
+1. Push to `main` in a GitHub repository. On the free plan the repository must be public. It holds only code, never your habits.
+2. In the repository, open Settings → Pages and set Source to **GitHub Actions**.
+3. When the workflow finishes, open the address in Safari or Chrome on the iPhone, then Share → Add to Home Screen. Leave Open as Web App on.
+
+The app id in `vite.config.ts` is `/habits/`, for a repository named `habits`. Change it there if yours has another name, before anyone installs the app.
+
+Data belongs to the web address. If you change the address, save a backup first and restore it at the new one.
+
+Decisions and their reasons are in [docs/adr](docs/adr).

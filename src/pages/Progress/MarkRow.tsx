@@ -1,0 +1,46 @@
+import { memo } from 'react';
+import { plural } from '../../components/habitText';
+import { waveStyle } from '../../components/waveColor';
+import type { Habit } from '../../domain/habit';
+import type { LocalDate } from '../../domain/localDate';
+import styles from './ProgressPage.module.css';
+
+export const MARKS = { done: 'Done', part: 'Part done', missed: 'Not done', off: 'Not due' };
+export type Mark = keyof typeof MARKS;
+
+export interface Column {
+  day: LocalDate;
+  className: string;
+}
+
+interface Props {
+  habit: Habit;
+  columns: Column[];
+  /** One for each column. Undefined while loading. */
+  marks: Mark[] | undefined;
+  onOpenHabit: (habit: Habit) => void;
+  onOpenDay: (day: LocalDate) => void;
+}
+
+const isSameRow = (a: Props, b: Props) =>
+  a.habit === b.habit && a.columns === b.columns && a.onOpenDay === b.onOpenDay && a.marks?.join() === b.marks?.join();
+
+/** The name opens the habit, and a mark opens its day. */
+export const MarkRow = memo(function MarkRow({ habit, columns, marks, onOpenHabit, onOpenDay }: Props) {
+  const done = marks?.filter((mark) => mark === 'done').length ?? 0;
+  return (
+    <div className={styles.line} style={waveStyle(habit.wave)}>
+      <button type="button" className={styles.name} aria-label={`Open ${habit.name}`} onClick={() => onOpenHabit(habit)}><span>{habit.name}</span></button>
+      {/* Too narrow to be buttons of their own. The dates above do the same, at full size. */}
+      <div className={styles.marks} role="img" aria-label={`${plural(done, 'day')} done of ${columns.length}`}
+        onClick={(e) => {
+          const { day } = (e.target as Element).closest<HTMLElement>('[data-day]')?.dataset ?? {};
+          if (day) onOpenDay(day as LocalDate);
+        }}>
+        {columns.map(({ day, className }, i) => (
+          <i key={day} className={className} data-day={day}>{marks && <i className={`${styles.mark} ${styles[marks[i]!]}`} />}</i>
+        ))}
+      </div>
+    </div>
+  );
+}, isSameRow);

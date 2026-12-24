@@ -1,0 +1,5 @@
+.list li + li { border-top: 1px solid var(--line); }
+.copy { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--tap); text-align: start; }
+.copy:active { opacity: 0.6; }
+.when { flex: 1; font-weight: 500; }
+.copy svg { color: var(--text-2); }

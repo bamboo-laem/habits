@@ -1,0 +1,14 @@
+/* Both tabs lie on top of each other, and one shows. */
+.screen { position: absolute; inset: 0; }
+.screen[inert] { visibility: hidden; }
+
+/* Lists fade out behind the tab bar. */
+.fade {
+  position: fixed; z-index: 4; inset: auto 0 0; height: calc(var(--bar-space) + 10px);
+  background: linear-gradient(transparent, var(--bg) 45%); pointer-events: none;
+}
+.update {
+  position: fixed; z-index: 7; inset: calc(env(safe-area-inset-top, 0px) + 8px) var(--page) auto; display: flex; align-items: center; justify-content: space-between;
+  max-width: calc(var(--column) - 2 * var(--page)); min-height: var(--tap); margin: 0 auto; padding-left: 14px; border-radius: 12px; background: var(--surface-2); font-size: 14px;
+}
+.update button { min-height: var(--tap); padding: 0 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }

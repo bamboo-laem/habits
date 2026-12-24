@@ -1,0 +1,3 @@
+.list { margin: 0 calc(-1 * var(--page)); padding: 0 var(--page); overflow-x: clip; }
+.fold { display: flex; align-items: center; gap: 6px; width: 100%; height: var(--tap); color: var(--text-2); font-size: 13px; }
+.fold[aria-expanded='true'] svg { transform: rotate(180deg); }

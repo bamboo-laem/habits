@@ -1,0 +1,18 @@
+.row { contain: layout; display: flex; min-height: var(--tap); }
+.open { flex: 1; display: flex; align-items: center; gap: 10px; text-align: start; }
+.open > svg { color: var(--text-2); }
+.open:active { opacity: 0.6; }
+.log { position: relative; isolation: isolate; flex: none; min-width: 46%; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+
+.lamp {
+  position: relative; display: grid; place-items: center; width: 26px; height: 26px; border: 1.5px solid var(--wave); border-radius: 50%;
+  transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1.5);
+}
+.lamp::before {
+  content: ''; position: absolute; z-index: -1; inset: -22px; border-radius: 50%; opacity: 0; transform: scale(0.5);
+  background: radial-gradient(closest-side, var(--wave) 36%, color-mix(in srgb, var(--wave) 34%, transparent) 52%, color-mix(in srgb, var(--wave) 10%, transparent) 74%, transparent);
+  transition: opacity 140ms, transform 420ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.log:active .lamp { transform: scale(0.82); transition-duration: 60ms; }
+.lit .lamp { background: var(--text); border-color: var(--text); color: var(--bg); }
+.lit .lamp::before { opacity: 0.75; transform: none; }

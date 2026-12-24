@@ -1,0 +1,14 @@
+.head { display: flex; align-items: center; justify-content: space-between; margin: 0 -12px; }
+.head button { display: grid; place-items: center; width: var(--tap); height: var(--tap); }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+@media (max-width: 345px) { .grid { margin-inline: -14px; } }
+.weekday { padding-bottom: 4px; color: var(--text-2); font-size: 13px; }
+/* The button is 44px to the finger; the disc inside it is what shows. */
+.day { display: grid; place-items: center; height: var(--tap); }
+.day span { display: grid; place-items: center; width: 34px; height: 34px; border: 1.5px solid transparent; border-radius: 50%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.day[data-state='empty'] span { background: var(--surface-2); }
+.day[data-state='off'] { color: var(--text-2); }
+.day[data-state='partial'] span { border-color: var(--wave); }
+.day[data-state='done'] span { background: var(--wave); color: var(--bg); font-weight: 700; }
+.day[data-today] span { outline: 1.5px solid var(--text); outline-offset: 1.5px; }
+.day:disabled span { background: none; }

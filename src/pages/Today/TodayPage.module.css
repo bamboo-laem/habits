@@ -1,0 +1,17 @@
+.today { padding-top: 0; }
+
+/* Stays in view while a long list scrolls. Its height never changes, so nothing jumps when a day is picked. */
+.top {
+  position: sticky; z-index: 2; top: 0;
+  margin: 0 calc(-1 * var(--side)); padding: env(safe-area-inset-top, 0px) var(--side) 0; background: var(--bg);
+}
+.top::after { content: ''; position: absolute; inset: 100% 0 auto; height: 10px; background: linear-gradient(var(--bg), transparent); pointer-events: none; }
+.light { height: 96px; margin: 0 calc(-1 * var(--page)) 4px; }
+.none { margin-top: 12px; color: var(--text-2); }
+
+/* On its side, the light stands beside the list. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .today { --column: 860px; display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 32px; }
+  .top { margin-right: 0; padding-right: 0; }
+  .light { margin-right: 0; }
+}

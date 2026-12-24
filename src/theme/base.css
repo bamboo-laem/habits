@@ -1,0 +1,52 @@
+@font-face { font-family: 'PT Root UI'; font-weight: 400; font-display: swap; src: url('/fonts/pt-root-ui-regular.woff2') format('woff2'); }
+@font-face { font-family: 'PT Root UI'; font-weight: 500; font-display: swap; src: url('/fonts/pt-root-ui-medium.woff2') format('woff2'); }
+@font-face { font-family: 'PT Root UI'; font-weight: 700; font-display: swap; src: url('/fonts/pt-root-ui-bold.woff2') format('woff2'); }
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; touch-action: pan-y; }
+[hidden] { display: none !important; }
+/* The page itself never moves or zooms. Only .page and the body of a sheet scroll, and only up and down. */
+html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; }
+html { touch-action: none; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.3 var(--font);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+#root { height: 100%; }
+h1, h2, p, ul, ol, fieldset, legend, dl, dd { margin: 0; padding: 0; }
+h1 { font-size: 22px; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; }
+h2 { font-size: 15px; font-weight: 700; }
+ul, ol { list-style: none; }
+fieldset { border: 0; }
+a { color: inherit; text-decoration: none; }
+/* Below 16px, iOS zooms the page when a field gets focus. Fields set that size themselves. */
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+a, button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+button:disabled { cursor: default; opacity: 0.45; }
+svg { display: block; flex: none; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+/* A screen: it scrolls over its whole width, with its content in one column above the tab bar. */
+.page {
+  --side: max(var(--page), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), 50vw - var(--column) / 2 + var(--page));
+  display: flex; flex-direction: column; height: 100%; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; overflow-anchor: none;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) var(--side) var(--bar-space);
+}
+.page > * { flex-shrink: 0; }
+.muted { color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.failed { margin-top: 8px; color: var(--danger); font-size: 13px; }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--tap); padding: 0 16px; border-radius: 12px; background: var(--surface-2); font-weight: 500;
+}
+.button.primary { background: var(--text); color: var(--bg); font-weight: 700; }
+.button.danger { color: var(--danger); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

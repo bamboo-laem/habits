@@ -1,0 +1,9 @@
+.lead { margin-top: -4px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; margin: 14px 0 18px; }
+.stats div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.stats dt { color: var(--text-2); font-size: 13px; }
+.stats dd { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.section { margin-top: 18px; }
+.section h2 { margin-bottom: 8px; }
+.actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 20px; }
+.actions button { padding: 0 4px; font-size: 14px; }

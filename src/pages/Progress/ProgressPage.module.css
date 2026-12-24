@@ -1,0 +1,44 @@
+.progress { --cell: clamp(15px, 4.6vw, 24px); --week: 6px; padding-top: 0; }
+.top {
+  position: sticky; z-index: 2; top: 0; margin: 0 calc(-1 * var(--side)); background: var(--bg);
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) var(--side) 0;
+}
+.step { display: grid; place-items: center; width: var(--tap); height: var(--tap); margin: -6px 0; }
+.step + .step { margin-left: -8px; }
+
+.line { display: flex; min-height: var(--tap); border-bottom: 1px solid var(--line); }
+.line h2 { flex: 1; align-self: center; }
+.dates, .marks { flex: none; display: flex; }
+/* Small, or the dates of neighboring days would run together. */
+.dates button {
+  display: grid; align-content: center; justify-items: center; gap: 3px; width: var(--cell);
+  color: var(--text-2); font-size: 12px; line-height: 1.25; font-variant-numeric: tabular-nums;
+}
+.dates button:active { opacity: 0.6; }
+.week { margin-left: var(--week); }
+.dates .today { border-radius: 6px 6px 0 0; background: var(--surface); color: var(--text); font-weight: 700; }
+
+.name { flex: 1; padding: 4px 8px 4px 0; text-align: start; font-size: 14px; font-weight: 500; line-height: 1.15; }
+.name:active { opacity: 0.6; }
+.name span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: clip; overflow-wrap: anywhere; }
+
+/* A mark stands upright, like a line of light. How full it is tells how much was done, without its color. */
+.marks { cursor: pointer; }
+.marks > i { display: grid; place-items: center; width: var(--cell); }
+.marks > .today { background: var(--surface); }
+.mark { width: 9px; height: 26px; border-radius: 3px; }
+.done { background: var(--wave); }
+.part { border: 1.5px solid var(--wave); background: linear-gradient(to top, var(--wave) 45%, transparent 0); }
+.missed { border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); }
+.off { width: 3px; height: 3px; border-radius: 50%; background: color-mix(in srgb, var(--text) 45%, transparent); }
+
+.key { --wave: var(--text); display: flex; align-items: center; gap: 14px; min-height: 36px; color: var(--text-2); font-size: 13px; }
+.key li { display: flex; align-items: center; gap: 6px; }
+.key .mark:not(.off) { width: 6px; height: 15px; border-radius: 2px; }
+
+/* Fourteen days leave little room for names on the smallest iPhone. */
+@media (max-width: 345px) {
+  .progress { --page: 14px; --week: 4px; }
+  .dates button { font-size: 11px; }
+  .key { gap: 10px; }
+}

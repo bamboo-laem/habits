@@ -1,0 +1,11 @@
+.header { display: flex; align-items: center; margin: -6px 0 4px -14px; }
+.header a { display: grid; place-items: center; width: var(--tap); height: var(--tap); }
+.page { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); }
+.section { margin-top: 20px; }
+.section:first-of-type { margin-top: 4px; }
+.section > p { max-width: 60ch; margin: 2px 0 10px; }
+.section > h2 + [role='group'] { margin-top: 8px; }
+.actions { display: grid; gap: 8px; }
+.archived { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--tap); text-align: start; }
+.archived > svg { color: var(--text-2); }
+.archived:active { opacity: 0.6; }

@@ -1,0 +1,8 @@
+.label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
+.input {
+  width: 100%; height: var(--tap); padding: 0 12px; border: 1px solid transparent; border-radius: 10px;
+  background: var(--surface-2); font-size: 16px; scroll-margin: 28px 0 12px;
+}
+.input::placeholder { color: var(--text-2); opacity: 1; }
+.input[aria-invalid='true'] { border-color: var(--danger); }
+.error { margin-top: 4px; color: var(--danger); font-size: 13px; }

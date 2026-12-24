@@ -1,0 +1,14 @@
+.bar {
+  position: fixed; z-index: 5; inset: auto var(--page) calc(env(safe-area-inset-bottom, 0px) + var(--bar-gap));
+  display: flex; justify-content: space-between; max-width: calc(var(--column) - 2 * var(--page)); margin: 0 auto; pointer-events: none;
+}
+.tabs, .add { height: var(--bar-height); border-radius: calc(var(--bar-height) / 2); background: var(--surface-2); pointer-events: auto; }
+.tabs { display: flex; padding: 2px; }
+.tab {
+  display: flex; align-items: center; gap: 6px; height: var(--tap); padding: 0 14px; border-radius: 22px;
+  color: var(--text-2); font-size: 14px; font-weight: 500; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.tab[aria-current] { background: color-mix(in srgb, var(--text) 14%, transparent); color: var(--text); }
+.add { display: grid; place-items: center; width: var(--bar-height); }
+.tab, .add { transition: transform 120ms ease-out; }
+.tab:active, .add:active { transform: scale(0.95); }

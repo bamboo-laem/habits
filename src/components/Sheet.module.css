@@ -1,0 +1,37 @@
+/* The dialog fills the screen and holds its own scrim: older Safari cannot animate ::backdrop reliably. */
+.layer {
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0;
+  border: 0; overflow: clip; background: none; color: var(--text);
+}
+.layer[open] { display: flex; flex-direction: column; justify-content: flex-end; }
+.layer::backdrop { background: none; }
+
+/* Taller than the layer, which shrinks when the keyboard opens. */
+.scrim { position: absolute; inset: -100vh 0; background: rgb(0 0 0 / 0.6); touch-action: none; }
+.panel {
+  position: relative; display: flex; flex-direction: column; width: 100%; max-width: var(--column); margin: 0 auto;
+  max-height: calc(100% - env(safe-area-inset-top, 0px) - 8px);
+  border-radius: var(--sheet-radius) var(--sheet-radius) 0 0; background: var(--surface);
+}
+/* Fills the gap below when the sheet is pulled up past its place. */
+.panel::after { content: ''; position: absolute; inset: 100% 0 auto; height: 50vh; background: inherit; }
+
+.header, .header * { touch-action: none; }
+.header {
+  position: relative; flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 0 0 var(--page);
+  user-select: none; -webkit-user-select: none; cursor: grab;
+}
+.header::before {
+  content: ''; position: absolute; top: 6px; left: 50%; width: 32px; height: 4px; margin-left: -16px;
+  border-radius: 2px; background: var(--text); opacity: 0.28;
+}
+.title { flex: 1; min-width: 0; padding: 6px 0; font-size: 18px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; outline: none; }
+.close { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 12px; color: var(--text-2); }
+
+.body {
+  flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; font-size: 15px;
+  padding: 0 var(--page) calc(env(safe-area-inset-bottom, 0px) + 16px);
+}
+.body :global(.button) { font-size: 15px; }
+.close, .body :global(.button) { transition: transform 120ms ease-out; }
+.close:active, .body :global(.button):active { transform: scale(0.96); }
