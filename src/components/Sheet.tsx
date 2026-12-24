@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { createContext, use, useCallback, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import styles from './Sheet.module.css';
-import { GENTLE } from './motion';
+import { GENTLE, SHEET_IN_MS, SHEET_OUT_MS } from './motion';
 import { prefersCalm } from './prefersCalm';
 import { useDragToClose } from './useDragToClose';
 import { useKeyboard } from './useKeyboard';
@@ -25,23 +25,35 @@ function appear(scrim: HTMLElement, panel: HTMLElement) {
     // Unseen until the animation has really begun, or the finished sheet could flash first.
     part.animate(frames, { duration, easing: GENTLE }).ready.then(seen, seen);
   };
-  show(scrim, [{ opacity: UNSEEN }, { opacity: 1 }], calm ? 120 : 460);
+  show(scrim, [{ opacity: UNSEEN }, { opacity: 1 }], calm ? 120 : SHEET_IN_MS);
   show(panel, calm ? [{ opacity: UNSEEN }, { opacity: 1 }] : [
     { opacity: UNSEEN, transform: 'translateY(120px)' }, { opacity: 1, offset: 0.6 }, { opacity: 1, transform: 'none' },
-  ], calm ? 120 : 520);
+  ], calm ? 120 : SHEET_IN_MS);
 }
 
 const awayFrame = () => (prefersCalm() ? { opacity: 0 } : { transform: 'translateY(100%)' });
 
-/** Render it only while it should be open. It calls onClose once it has slid away. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+interface Props {
+  title: string;
+  onClose: () => void;
+  /** Only as tall as its content, which must keep its height and hold no text field. */
+  short?: boolean;
+  children: ReactNode;
+}
+
+/**
+ * Render it only while it should be open. It calls onClose once it has slid away.
+ * Its height is fixed, so nothing in it moves the sheet: what does not fit scrolls, and the keyboard covers its end.
+ */
+export function Sheet({ title, onClose, short = false, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
 
-  useKeyboard(dialog, panel);
+  useKeyboard(dialog, body);
 
   // A layout effect, because focus only returns to the opener if the dialog closes while still in the page.
   useLayoutEffect(() => {
@@ -62,7 +74,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     // Inert also marks a sheet that is already on its way out, so a second tap does nothing.
     if (panel.current!.inert) return;
     panel.current!.inert = true;
-    const timing: KeyframeAnimationOptions = { duration: prefersCalm() ? 120 : 300, easing: GENTLE, fill: 'forwards' };
+    const timing: KeyframeAnimationOptions = { duration: prefersCalm() ? 120 : SHEET_OUT_MS, easing: GENTLE, fill: 'forwards' };
     scrim.current!.animate({ opacity: 0 }, timing);
     panel.current!.animate(awayFrame(), timing).onfinish = () => {
       ignoreHeldEnter();
@@ -79,12 +91,15 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       // Strict mode closes and reopens the dialog at once, and this event arrives after that.
       onClose={(e) => { if (!e.currentTarget.open) onClose(); }}>
       <div ref={scrim} className={styles.scrim} onClick={close} />
-      <div ref={panel} className={styles.panel}>
+      <div ref={panel} className={styles.panel} data-short={short || undefined}>
         <header className={styles.header} {...drag}>
           <h2 ref={heading} id={titleId} className={styles.title} tabIndex={-1}>{title}</h2>
           <button type="button" className={styles.close} aria-label="Close" onClick={close}><X size={20} aria-hidden /></button>
         </header>
-        <div className={styles.body}><CloseContext value={close}>{children}</CloseContext></div>
+        <div ref={body} className={styles.body}>
+          <CloseContext value={close}>{children}</CloseContext>
+          <div className={styles.room} />
+        </div>
       </div>
     </dialog>
   );

@@ -1,4 +1,4 @@
-.form { display: grid; gap: 14px; }
+.form { gap: 14px; }
 .main { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .icon { display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-top: 24px; border-radius: 10px; background: var(--surface-2); }
 .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tap), 1fr)); margin: -6px -6px 0; }

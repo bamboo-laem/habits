@@ -19,4 +19,3 @@
 .more { display: grid; gap: 12px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
 .pair[hidden] { display: none; }
-.add { width: 100%; margin-top: 10px; }

@@ -31,21 +31,23 @@ export function FrequencyField({ schedule, error, onChange }: Props) {
       <p className={fieldStyles.label} aria-hidden>How often?</p>
       <Segmented<Schedule['type']> label="How often?" value={schedule.type} onChange={(type) => onChange(STARTING_SCHEDULE[type])}
         options={[{ value: 'daily', label: 'Every day' }, { value: 'weekly', label: 'Per week' }, { value: 'weekdays', label: 'Set days' }]} />
-      {schedule.type === 'weekly' && (
-        <div className={styles.times}>
-          <output>{scheduleText({ schedule })}</output>
-          <button type="button" aria-label="Fewer times" onClick={() => setTimes(schedule.times - 1)}><Minus size={18} aria-hidden /></button>
-          <button type="button" aria-label="More times" onClick={() => setTimes(schedule.times + 1)}><Plus size={18} aria-hidden /></button>
-        </div>
-      )}
-      {schedule.type === 'weekdays' && (
-        <div className={styles.days} role="group" aria-label="Days" aria-describedby={error && errorId}>
-          {weekdaysFrom(weekStart).map((day) => (
-            <button key={day} type="button" aria-label={weekdayName(day, 'long')} aria-pressed={schedule.days.includes(day)} data-invalid={!!error}
-              onClick={() => onChange({ type: 'weekdays', days: toggled(schedule.days, day) })}>{weekdayName(day, 'narrow')}</button>
-          ))}
-        </div>
-      )}
+      <div className={styles.detail}>
+        {schedule.type === 'weekly' && (
+          <div className={styles.times}>
+            <output>{scheduleText({ schedule })}</output>
+            <button type="button" aria-label="Fewer times" onClick={() => setTimes(schedule.times - 1)}><Minus size={18} aria-hidden /></button>
+            <button type="button" aria-label="More times" onClick={() => setTimes(schedule.times + 1)}><Plus size={18} aria-hidden /></button>
+          </div>
+        )}
+        {schedule.type === 'weekdays' && (
+          <div className={styles.days} role="group" aria-label="Days" aria-describedby={error && errorId}>
+            {weekdaysFrom(weekStart).map((day) => (
+              <button key={day} type="button" aria-label={weekdayName(day, 'long')} aria-pressed={schedule.days.includes(day)} data-invalid={!!error}
+                onClick={() => onChange({ type: 'weekdays', days: toggled(schedule.days, day) })}>{weekdayName(day, 'narrow')}</button>
+            ))}
+          </div>
+        )}
+      </div>
       {error && <p id={errorId} className={fieldStyles.error}>{error}</p>}
     </div>
   );

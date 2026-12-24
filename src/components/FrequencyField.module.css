@@ -1,3 +1,6 @@
+/* Kept free, so that nothing below moves from one choice to another. */
+.detail { display: flow-root; min-height: calc(var(--tap) + 10px); }
+
 .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
 .days button { height: var(--tap); border-radius: 10px; background: var(--surface-2); color: var(--text-2); font-size: 14px; font-weight: 500; }
 .days button[aria-pressed='true'] { background: var(--text); color: var(--bg); }

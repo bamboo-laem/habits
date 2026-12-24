@@ -85,7 +85,7 @@ function AddHabitForm({ ideas, onAdd }: Omit<Props, 'onClose'>) {
   }
 
   return (
-    <form ref={form} noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+    <form ref={form} className="pinned-form" noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <Field label="What do you want to do?" value={fields.name} error={errors.name} maxLength={40} autoCapitalize="sentences"
         onChange={(name) => set({ name })} />
       {ideas.length > 0 && (
@@ -115,8 +115,10 @@ function AddHabitForm({ ideas, onAdd }: Omit<Props, 'onClose'>) {
         <CueField value={fields.cue} error={errors.cue} onChange={(cue) => set({ cue })} />
         <CategoryField choice={category} showError={submitted} />
       </div>
-      {failed && <Failed />}
-      <button className={`button primary ${styles.add}`} disabled={busy}>Add habit</button>
+      <div className="pinned">
+        {failed && <Failed />}
+        <button className="button primary" disabled={busy}>Add habit</button>
+      </div>
     </form>
   );
 }

@@ -87,7 +87,7 @@ function History({ habit, shownDay }: { habit: Habit; shownDay: LocalDate | unde
               <Segmented label="A tap marks a day" value={skipping ? 'skip' : 'log'} onChange={(mode) => setSkipping(mode === 'skip')}
                 options={[{ value: 'log', label: isAmount ? 'Amount' : 'Done' }, { value: 'skip', label: 'Skipped' }]} />
             </div>
-            <div role="status">
+            <div role="status" className={styles.message}>
               {lastSkip && (
                 <p className={`muted ${styles.undo}`}>
                   {formatDate(lastSkip.date, { day: 'numeric', month: 'long' })} {isSkipped(lastSkip.entry) ? 'is no longer skipped' : 'skipped'}

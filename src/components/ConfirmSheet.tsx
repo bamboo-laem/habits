@@ -16,7 +16,7 @@ interface Props {
   more?: ReactNode;
 }
 
-export const ConfirmSheet = ({ title, onClose, ...rest }: Props) => <Sheet title={title} onClose={onClose}><Question {...rest} /></Sheet>;
+export const ConfirmSheet = ({ title, onClose, ...rest }: Props) => <Sheet title={title} onClose={onClose} short><Question {...rest} /></Sheet>;
 
 function Question({ action, children, onConfirm, more }: Omit<Props, 'title' | 'onClose'>) {
   const close = useCloseSheet();

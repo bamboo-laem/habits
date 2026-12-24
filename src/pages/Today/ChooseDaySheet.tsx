@@ -19,7 +19,7 @@ interface Props {
 
 /** For days too far back to swipe to: a month at a time, or any month of any year. */
 export function ChooseDaySheet({ onClose, ...props }: Props & { onClose: () => void }) {
-  return <Sheet title="Go to a day" onClose={onClose}><Calendar {...props} /></Sheet>;
+  return <Sheet title="Go to a day" onClose={onClose} short><Calendar {...props} /></Sheet>;
 }
 
 function Calendar({ habits, day, today, earliest, weekStart, onPick }: Props) {

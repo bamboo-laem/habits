@@ -1,59 +1,66 @@
 import { useLayoutEffect, type RefObject } from 'react';
-import { GENTLE } from './motion';
 import { prefersCalm } from './prefersCalm';
 
 const TEXT_FIELD = 'input:not([type="range"], [type="file"], [type="checkbox"], [type="radio"])';
 /** A finger that moved further was scrolling. */
 const TAP_DISTANCE = 10;
 
+/** Longer than any phone takes to scroll the last part of a sheet. */
+const SCROLL_MS = 400;
+
 /**
- * Keeps a full-screen layer in the part of the screen that the keyboard leaves free, and slides its panel there.
+ * Lets a sheet scroll what the keyboard covers into view. The sheet itself stays where it is: anything that moved
+ * along with the keyboard would be early or late, and show a gap between the two.
  * The iPhone keyboard covers the page without resizing it, so CSS alone cannot tell.
  */
-export function useKeyboard(layer: RefObject<HTMLElement | null>, panel: RefObject<HTMLElement | null>) {
+export function useKeyboard(layer: RefObject<HTMLElement | null>, body: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
     const element = layer.current!;
+    const scroller = body.current!;
+    const behavior = () => (prefersCalm() ? 'instant' : 'smooth');
+    let covered = 0;
+    let giveBack = 0;
 
-    const fit = () => {
-      // While the user pinches to zoom, the visible part is smaller for another reason.
-      const zoomed = viewport.scale > 1.01;
-      element.style.setProperty('top', zoomed ? '' : `${viewport.offsetTop}px`);
-      element.style.setProperty('height', zoomed ? '' : `${viewport.height}px`);
-    };
+    // Stays in view if Safari pushes the page up. A page that is zoomed in moves for another reason.
+    const follow = () => element.style.setProperty('top', viewport.scale > 1.01 ? '' : `${viewport.offsetTop}px`);
+    const makeRoom = () => scroller.style.setProperty('--keyboard', `${covered}px`);
+
     const resize = () => {
-      const before = panel.current!.getBoundingClientRect().bottom;
-      const height = element.offsetHeight;
-      fit();
-      if (element.offsetHeight !== height) slideFrom(panel.current!, before);
+      follow();
+      const now = viewport.scale > 1.01 ? 0 : Math.max(0, Math.round(element.offsetHeight - viewport.height));
+      const less = covered - now;
+      covered = now;
+      clearTimeout(giveBack);
+      if (less > 0) {
+        // Taking the room away at once would make the content jump, so it scrolls out of there first.
+        const end = scroller.scrollHeight - scroller.clientHeight - less;
+        if (scroller.scrollTop <= end) return makeRoom();
+        scroller.scrollTo({ top: Math.max(0, end), behavior: behavior() });
+        giveBack = window.setTimeout(makeRoom, SCROLL_MS);
+        return;
+      }
+      makeRoom();
       const field = document.activeElement;
-      if (field?.matches(TEXT_FIELD) && element.contains(field)) field.scrollIntoView({ block: 'nearest' });
+      if (field?.matches(TEXT_FIELD) && scroller.contains(field)) field.scrollIntoView({ block: 'nearest', behavior: behavior() });
     };
-    fit();
+    resize();
     viewport.addEventListener('resize', resize);
-    viewport.addEventListener('scroll', fit);
+    viewport.addEventListener('scroll', follow);
     const stopHolding = holdPageStill(element);
     return () => {
+      clearTimeout(giveBack);
       viewport.removeEventListener('resize', resize);
-      viewport.removeEventListener('scroll', fit);
+      viewport.removeEventListener('scroll', follow);
       stopHolding();
     };
-  }, [layer, panel]);
-}
-
-function slideFrom(panel: HTMLElement, bottom: number) {
-  if (prefersCalm() || panel.inert) return;
-  panel.getAnimations().forEach((animation) => animation.cancel());
-  const offset = bottom - panel.getBoundingClientRect().bottom;
-  // Going down, the panel starts above the bottom of the screen, and the page must not show below it.
-  panel.style.setProperty('--fill', `${Math.max(0, -offset)}px`);
-  panel.animate([{ transform: `translateY(${offset}px)` }, { transform: 'none' }], { duration: 460, easing: GENTLE });
+  }, [layer, body]);
 }
 
 /**
  * Safari pushes the whole page up when a field near the bottom gets focus. It does not for a field that is
- * at the top at that moment, so the field is moved there for one frame. The sheet then makes room by itself.
+ * at the top at that moment, so the field is moved there for one frame. The sheet then scrolls it into view by itself.
  */
 function holdPageStill(element: HTMLElement) {
   let start: Touch | undefined;

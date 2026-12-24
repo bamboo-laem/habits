@@ -49,7 +49,7 @@ function EditForm({ habit }: { habit: Habit }) {
   }
 
   return (
-    <form className={styles.form} noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
+    <form className={`pinned-form ${styles.form}`} noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <div className={styles.main}>
         <Field label="Name" value={draft.name} error={errors.name} maxLength={40} autoCapitalize="sentences" onChange={(name) => set({ name })} />
         <button type="button" className={styles.icon} aria-label="Change the icon" aria-expanded={choosingIcon} aria-controls={iconsId}
@@ -78,8 +78,10 @@ function EditForm({ habit }: { habit: Habit }) {
       </div>
       <CueField value={draft.cue} error={errors.cue} onChange={(cue) => set({ cue })} />
       <CategoryField choice={category} showError={submitted} />
-      <button className="button primary" disabled={busy}>Save</button>
-      {failed && <Failed />}
+      <div className="pinned">
+        {failed && <Failed />}
+        <button className="button primary" disabled={busy}>Save</button>
+      </div>
     </form>
   );
 }

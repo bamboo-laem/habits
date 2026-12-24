@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './app';
 
 /** Stands in for the iPhone keyboard, which covers the page and only changes the visual viewport. */
@@ -32,25 +33,56 @@ test('the sheet comes up whole, and its title has no box', async ({ page }) => {
   expect(await title.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('none');
 });
 
-test('the keyboard lifts the sheet and leaves the page where it is', async ({ page }) => {
+/** Where the sheet and its main button are. */
+const places = (page: Page) => page.getByRole('dialog').last().evaluate((dialog) => {
+  const panel = dialog.querySelector(':scope > div:last-of-type')!.getBoundingClientRect();
+  const button = dialog.querySelector('.pinned .button')!.getBoundingClientRect();
+  return [panel.top, panel.bottom, button.top].map(Math.round);
+});
+const settled = (page: Page) => page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
+
+test('the keyboard covers the end of the sheet, and nothing moves', async ({ page }) => {
   await page.addInitScript(fakeKeyboard);
   await page.goto('./');
   const behind = page.getByRole('button', { name: 'Add your first habit', includeHidden: true });
   await behind.click();
-  const field = page.getByLabel('What do you want to do?');
-  const bottom = () => page.getByRole('dialog').locator('> div').last().evaluate((element) => Math.round(element.getBoundingClientRect().bottom));
-  const [screen, page0] = [await page.evaluate(() => innerHeight), (await behind.boundingBox())!.y];
-  await expect.poll(bottom).toBe(screen);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForTimeout(100);
+  await settled(page);
+  const before = await places(page);
+  const page0 = (await behind.boundingBox())!.y;
 
+  await page.getByRole('button', { name: 'Cue and category' }).click();
+  // The lowest field, which the keyboard would cover.
+  const field = page.getByLabel('Cue', { exact: false }).last();
   await field.tap();
   await expect(field).toBeFocused();
-  await page.evaluate(() => window.keyboard(300));
-  await expect.poll(bottom).toBe(screen - 300);
-  await expect(field).toBeInViewport();
-  await field.pressSequentially('Read');
-  await expect(field).toHaveValue('Read');
+  await page.evaluate(() => window.keyboard(340));
+  await expect.poll(() => field.evaluate((element) => element.getBoundingClientRect().bottom < innerHeight - 340)).toBe(true);
+  await field.pressSequentially('Tea');
+  await expect(field).toHaveValue('Tea');
+  expect((await places(page)).slice(0, 2)).toEqual(before.slice(0, 2));
   expect((await behind.boundingBox())!.y).toBe(page0);
 
   await page.evaluate(() => window.keyboard(0));
-  await expect.poll(bottom).toBe(screen);
+  await expect.poll(() => places(page)).toEqual(before);
+});
+
+test('no choice in a form moves the sheet, its button, or what comes after the days', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Add your first habit' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.waitForTimeout(100);
+  await settled(page);
+  const before = await places(page);
+  const after = page.getByRole('button', { name: 'Count an amount' });
+  const y = (await after.boundingBox())!.y;
+  for (const choice of ['Per week', 'Set days', 'Every day']) {
+    await page.getByRole('button', { name: choice }).or(page.getByRole('radio', { name: choice })).first().click();
+    expect((await after.boundingBox())!.y).toBe(y);
+    expect(await places(page)).toEqual(before);
+  }
+  await after.click();
+  await page.getByRole('button', { name: 'Cue and category' }).click();
+  expect(await places(page)).toEqual(before);
 });
