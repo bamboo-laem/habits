@@ -129,7 +129,7 @@ test('Progress steps back two weeks at a time, and a date opens its day', async 
   }
   const day = new Date();
   day.setDate(day.getDate() - 56);
-  const [title, label] = (['short', 'long'] as const).map((style) => day.toLocaleDateString('en-US', { weekday: 'long', month: style, day: 'numeric' }));
+  const [title, label] = (['short', 'long'] as const).map((style) => day.toLocaleDateString('en-US', { weekday: style, month: style, day: 'numeric' }));
   await page.getByRole('button', { name: `Open ${label}`, exact: true }).click();
   await expect(page.getByRole('heading', { name: title! })).toBeVisible();
   await expect(lamp(page, 'Habit 1')).toHaveAttribute('aria-pressed', 'true');

@@ -1,6 +1,13 @@
-.strip { display: grid; grid-template-columns: repeat(7, 1fr); contain: layout; margin: 0 -8px 2px; }
-@media (max-width: 340px) { .strip { margin-inline: -14px; } }
-.strip button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 48px; color: var(--text-2); font-size: 13px; line-height: 1.2; }
+.strip {
+  height: 48px; margin: 0 -8px 2px; overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: none;
+  scroll-snap-type: x mandatory; overflow-anchor: none;
+}
+.strip, .strip * { touch-action: pan-x pan-y; }
+.weeks { position: relative; height: 100%; }
+/* One swipe is one week, however quick. The calendar is for going far. */
+.week { position: absolute; top: 0; display: grid; grid-template-columns: repeat(7, 1fr); scroll-snap-align: start; scroll-snap-stop: always; }
+.strip button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 48px; color: var(--text-2); font-size: 13px; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 340px) { .strip { margin-inline: -14px; } .strip button { font-size: 12px; letter-spacing: -0.02em; } }
 .strip button[aria-pressed='true'] { color: var(--text); font-weight: 700; }
 
 .picture { position: relative; width: 36px; height: 20px; overflow: clip; border-radius: 2px; background: var(--surface) 0 0 / 100% 100%; }

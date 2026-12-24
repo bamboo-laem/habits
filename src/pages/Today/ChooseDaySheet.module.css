@@ -1,0 +1,14 @@
+/* As tall as the longest month, so that nothing moves from one month to the next. */
+.calendar { min-height: calc(7 * var(--tap) + 24px); }
+.day[data-state='off'] { color: var(--text-2); }
+.day[data-state='empty']:enabled span { background: var(--surface-2); }
+.day[data-state='partial'] span { border-color: var(--text-2); }
+.day[data-state='done'] span { background: var(--text); color: var(--bg); font-weight: 700; }
+.day[aria-pressed='true'] span { outline: 1.5px solid var(--text); outline-offset: 1.5px; font-weight: 700; }
+
+.years { display: flex; align-items: center; justify-content: space-between; margin: 0 -12px 8px; }
+.years button { display: grid; place-items: center; width: var(--tap); height: var(--tap); }
+.months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.months button { min-height: 52px; border-radius: 12px; background: var(--surface-2); font-weight: 500; }
+.months button[aria-pressed='true'] { background: var(--text); color: var(--bg); font-weight: 700; }
+.today { width: 100%; margin-top: 8px; }

@@ -7,6 +7,9 @@
 }
 .top::after { content: ''; position: absolute; inset: 100% 0 auto; height: 10px; background: linear-gradient(var(--bg), transparent); pointer-events: none; }
 .light { height: 96px; margin: 0 calc(-1 * var(--page)) 4px; }
+.title { display: flex; align-items: center; gap: 7px; min-height: var(--tap); margin: -6px 0; font-weight: 700; letter-spacing: inherit; }
+.title svg { color: var(--text-2); }
+.back { min-height: var(--tap); margin: -6px 0; padding: 0 8px; font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 .none { margin-top: 12px; color: var(--text-2); }
 
 /* On its side, the light stands beside the list. */

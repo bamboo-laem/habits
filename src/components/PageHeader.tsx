@@ -5,7 +5,7 @@ import { usePlaces } from '../app/usePlaces';
 import styles from './PageHeader.module.css';
 
 /** A screen's title, what belongs beside it, and the way to Settings. */
-export function PageHeader({ title, children }: { title: string; children: ReactNode }) {
+export function PageHeader({ title, children }: { title: ReactNode; children: ReactNode }) {
   const { toSettings } = usePlaces();
   return (
     <header className={styles.header}>

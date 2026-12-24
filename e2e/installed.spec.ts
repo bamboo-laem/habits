@@ -89,9 +89,9 @@ for (const width of [320, 390]) {
 
     const places = () => page.evaluate(() => ({
       scale: visualViewport!.scale, left: visualViewport!.offsetLeft, page: scrollX,
-      moved: [...document.querySelectorAll('*')].filter((element) => element.scrollLeft !== 0 && !element.matches('[aria-label="Ideas"]')).map((element) => element.className),
+      moved: [...document.querySelectorAll('*')].filter((element) => element.scrollLeft !== 0 && !element.matches('[aria-label="Ideas"], [aria-label="Choose a day"]')).map((element) => element.className),
       screen: document.querySelector('main')!.getBoundingClientRect().x,
-      // The ideas are the one row meant to move.
+      // Only the ideas and the days are meant to move.
       wide: [...document.querySelectorAll<HTMLElement>('html, body, main, dialog *')]
         .filter((element) => !element.matches('input, [aria-label="Ideas"]') && getComputedStyle(element).overflowX !== 'visible' && element.scrollWidth > element.clientWidth)
         .map((element) => `${element.tagName} ${element.className} ${element.scrollWidth} > ${element.clientWidth}`),
