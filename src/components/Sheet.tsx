@@ -10,6 +10,26 @@ const CloseContext = createContext<() => void>(() => {});
 /** Closes the sheet around this component, with its animation. */
 export const useCloseSheet = () => use(CloseContext);
 
+/** Drawn, but not visible. A phone may skip drawing something with no opacity at all. */
+const UNSEEN = '0.01';
+
+/**
+ * The panel rises only a little, and starts in view. An iPhone drops its picture of what is off the screen,
+ * so a panel that came from below the edge was drawn again, piece by piece, while it moved.
+ */
+function appear(scrim: HTMLElement, panel: HTMLElement) {
+  const calm = prefersCalm();
+  const show = (part: HTMLElement, frames: Keyframe[], duration: number) => {
+    const seen = () => part.style.removeProperty('opacity');
+    // Unseen until the animation has really begun, or the finished sheet could flash first.
+    part.animate(frames, { duration, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }).ready.then(seen, seen);
+  };
+  show(scrim, [{ opacity: UNSEEN }, { opacity: 1 }], calm ? 120 : 240);
+  show(panel, calm ? [{ opacity: UNSEEN }, { opacity: 1 }] : [
+    { opacity: UNSEEN, transform: 'translateY(96px)' }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: 'none' },
+  ], calm ? 120 : 360);
+}
+
 const awayFrame = () => (prefersCalm() ? { opacity: 0 } : { transform: 'translateY(100%)' });
 
 /** Render it only while it should be open. It calls onClose once it has slid away. */
@@ -27,15 +47,10 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     const element = dialog.current!;
     element.showModal();
     heading.current!.focus({ preventScroll: true });
-    const opening = [
-      scrim.current!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240 }),
-      panel.current!.animate([awayFrame(), {}], { duration: prefersCalm() ? 120 : 380, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }),
-    ];
-    // Moves only once the whole sheet has been drawn, or its first frames are skipped and parts arrive late.
-    opening.forEach((animation) => animation.pause());
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => opening.forEach((animation) => { if (animation.playState === 'paused') animation.play(); }));
-    });
+    const parts = [scrim.current!, panel.current!];
+    parts.forEach((part) => { part.style.opacity = UNSEEN; });
+    // Two frames for the phone to draw everything, so that nothing arrives late.
+    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => appear(scrim.current!, panel.current!)); });
     return () => {
       cancelAnimationFrame(frame);
       element.close();

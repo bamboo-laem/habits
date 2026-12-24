@@ -12,7 +12,21 @@ declare global { interface Window { keyboard: (height: number) => void } }
 
 test('the sheet comes up whole, and its title has no box', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: 'Add your first habit' }).click();
+  await expect(page.getByRole('button', { name: 'Add your first habit' })).toBeVisible();
+  // An iPhone forgets how something looks while it is off the screen, so the sheet must never start there.
+  const lowest = await page.evaluate(() => new Promise<number>((resolve) => {
+    [...document.querySelectorAll('button')].find((button) => button.textContent === 'Add your first habit')!.click();
+    const tops: number[] = [];
+    const start = performance.now();
+    const look = () => {
+      const heading = document.querySelector('dialog h2');
+      if (heading) tops.push(heading.getBoundingClientRect().top / innerHeight);
+      if (performance.now() - start > 600 && tops.length > 3) resolve(Math.max(...tops));
+      else requestAnimationFrame(look);
+    };
+    look();
+  }));
+  expect(lowest).toBeLessThan(0.8);
   const title = page.getByRole('heading', { name: 'New habit' });
   await expect(title).toBeFocused();
   expect(await title.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('none');
