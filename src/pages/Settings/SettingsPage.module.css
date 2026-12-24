@@ -9,3 +9,9 @@
 .archived { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--tap); text-align: start; }
 .archived > svg { color: var(--text-2); }
 .archived:active { opacity: 0.6; }
+.email { font-weight: 500; overflow-wrap: anywhere; }
+.email + p { margin-top: 0; }
+.quiet { display: flex; flex-wrap: wrap; column-gap: 20px; margin-top: 4px; }
+.quiet button, .warning button { min-height: var(--tap); color: var(--text-2); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.warning { overflow-wrap: anywhere; }
+.warning button { margin-left: 8px; color: var(--text); }

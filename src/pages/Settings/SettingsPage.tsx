@@ -1,9 +1,10 @@
-import { ChevronLeft, Download } from 'lucide-react';
+import { CalendarOff, ChevronLeft, Download } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useApp, useHabits } from '../../app/AppContext';
 import { shouldInstallFirst } from '../../app/device';
 import { usePlaces } from '../../app/usePlaces';
+import { useOnline } from '../../app/useOnline';
 import { saveSettings, useSettings } from '../../app/useSettings';
 import type { CopyInfo } from '../../application/ports';
 import { RestoreFile } from '../../components/backup/RestoreFile';
@@ -15,7 +16,9 @@ import { Segmented } from '../../components/Segmented';
 import { useSheets } from '../../components/Sheets';
 import { Categories } from './Categories';
 import { Colors } from './Colors';
+import { EmailBackup } from './EmailBackup';
 import styles from './SettingsPage.module.css';
+import { SkipDaysSheet } from './SkipDaysSheet';
 
 export function SettingsPage() {
   const { weekStart } = useSettings();
@@ -30,6 +33,8 @@ export function SettingsPage() {
       </header>
       <Colors />
       <Categories />
+      <TimeOff />
+      <EmailBackup />
       <Backup />
       <Copies />
       <Archived />
@@ -42,19 +47,37 @@ export function SettingsPage() {
   );
 }
 
+function TimeOff() {
+  const habits = useHabits()?.filter((habit) => !habit.archived) ?? [];
+  const [open, setOpen] = useState(false);
+  return habits.length > 0 && (
+    <section className={styles.section}>
+      <h2>Time off</h2>
+      <p className="muted">Away or ill? Skip several days at once, and your streaks go on afterwards.</p>
+      <div className={styles.actions}>
+        <button type="button" className="button" onClick={() => setOpen(true)}><CalendarOff size={16} aria-hidden />Skip several days</button>
+      </div>
+      {open && <SkipDaysSheet habits={habits} onClose={() => setOpen(false)} />}
+    </section>
+  );
+}
+
 function Backup() {
   const { lastBackup } = useSettings();
   const saveBackup = useSaveBackup();
+  const isOnline = useOnline().status.is === 'on';
   const last = lastBackup && new Date(lastBackup).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
   return (
     <section className={styles.section}>
-      <h2>Backup</h2>
+      <h2>{isOnline ? 'Backup file' : 'Backup'}</h2>
       <p className="muted">
-        {last ? `Last one made on ${last}.` : 'None made yet.'} Your habits are only on this phone, so keep a file somewhere else, such as iCloud Drive.
+        {last ? `Last one made on ${last}.` : 'None made yet.'} {isOnline
+          ? 'A file that you keep yourself, in case you ever want one.'
+          : 'Your habits are only on this phone, so keep a file somewhere else, such as iCloud Drive.'}
         {shouldInstallFirst && ' The Home Screen app keeps its own habits. To move these there, make a backup here and restore it in the app.'}
       </p>
       <div className={styles.actions}>
-        <button type="button" className="button primary" onClick={() => void saveBackup()}><Download size={16} aria-hidden />Make a backup</button>
+        <button type="button" className={`button ${isOnline ? '' : 'primary'}`} onClick={() => void saveBackup()}><Download size={16} aria-hidden />Make a backup</button>
         <RestoreFile />
       </div>
     </section>

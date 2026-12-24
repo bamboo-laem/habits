@@ -1,7 +1,7 @@
 # Habits
 
 A private habit tracker for iPhone. It is a web app that installs to the Home Screen, works offline and
-keeps all data on the device. React, TypeScript, Vite and IndexedDB (through Dexie).
+keeps all data on the device. An online backup is being built. React, TypeScript, Vite and IndexedDB (through Dexie).
 
 ## Commands
 
@@ -41,6 +41,13 @@ Imports point one way. `tests/architecture.test.ts` fails if they do not.
 - **Streak and skip rules:** `src/domain/stats.ts` and `src/domain/due.ts`, with tests in `tests/stats.test.ts` and `tests/skip.test.ts`
 - **Saved fields:** add a new `version()` in `src/data/dexieHabitRepository.ts`, raise `BACKUP_VERSION`, and handle old files in `src/application/backup.ts`
 - **Safety copies:** what is kept in `src/application/safetyCopy.ts`, when they are made in `src/application/safetyService.ts`
+- **Online backup:** `src/application/online`. `sync.ts` compares and merges, `onlineBackup.ts` decides when.
+
+## Online backup
+
+The published app has none yet. To try it here, run `npm run dev` in `server`, which prints the sign-in codes, and
+start the app with `VITE_BACKUP_URL=http://localhost:8787`. The tests in `tests/online*.test.ts` use the real server
+code, and are skipped where the `server` folder is missing.
 
 ## Put it on an iPhone
 

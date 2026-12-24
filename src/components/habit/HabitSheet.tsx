@@ -154,10 +154,14 @@ function Actions({ habit }: { habit: Habit }) {
   const close = useCloseSheet();
   const [editing, setEditing] = useState(false);
   const [failed, setFailed] = useState(false);
+  // A long history takes a while to copy. A second deletion in that time would leave an Undo that brings back nothing.
+  const [busy, setBusy] = useState(false);
   const { archived } = habit;
 
   async function change(work: Promise<unknown>, done: string, undo: () => Promise<unknown>) {
+    setBusy(true);
     const saved = await run(work);
+    setBusy(false);
     setFailed(!saved);
     if (!saved) return;
     close();
@@ -173,12 +177,12 @@ function Actions({ habit }: { habit: Habit }) {
   return (
     <>
       <div className={styles.actions}>
-        <button type="button" className="button" onClick={() => setEditing(true)}><Pencil size={16} aria-hidden />Edit</button>
-        <button type="button" className="button"
+        <button type="button" className="button" disabled={busy} onClick={() => setEditing(true)}><Pencil size={16} aria-hidden />Edit</button>
+        <button type="button" className="button" disabled={busy}
           onClick={() => void change(setArchived(!archived), archived ? `${habit.name} is back` : `${habit.name} archived`, () => setArchived(archived))}>
           {archived ? <><ArchiveRestore size={16} aria-hidden />Restore</> : <><Archive size={16} aria-hidden />Archive</>}
         </button>
-        <button type="button" className="button danger" onClick={remove}><Trash2 size={16} aria-hidden />Delete</button>
+        <button type="button" className="button danger" disabled={busy} onClick={remove}><Trash2 size={16} aria-hidden />Delete</button>
       </div>
       {failed && <Failed />}
       {editing && <EditHabitSheet habit={habit} onClose={() => setEditing(false)} />}

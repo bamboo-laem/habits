@@ -143,3 +143,29 @@ test('a cue is optional and does not make a row taller', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Open Gym' })).toHaveAccessibleDescription('After work');
   expect((await row.boundingBox())!.height).toBe(height);
 });
+
+test('skip several days at once from Settings, and undo it', async ({ page }) => {
+  await restore(page, madeUpBackup(3, 20).json);
+  const skipToday = async (which?: string) => {
+    await page.getByRole('button', { name: 'Skip several days' }).click();
+    if (which) await page.getByLabel('Which habits?').selectOption(which);
+    await page.getByRole('button', { name: 'Skip these days' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Skip several days' }).click();
+  await page.getByLabel('Last day').fill('2020-01-01');
+  await page.getByRole('button', { name: 'Skip these days' }).click();
+  await expect(page.getByLabel('Last day')).toBeFocused();
+  await expect(page.getByText('This is before the first day.')).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await skipToday();
+  await expect(page.getByText('1 day skipped')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await skipToday('Habit 2');
+  await page.getByRole('link', { name: 'Back to Today' }).click();
+  await expect(lamp(page, 'Habit 2')).toContainText('Skipped');
+  await expect(page.getByText('2 to go')).toBeVisible();
+});

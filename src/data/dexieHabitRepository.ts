@@ -1,5 +1,5 @@
 import Dexie, { liveQuery, type Table } from 'dexie';
-import type { HabitRepository, HabitsWithEntries, SafetyCopies, Snapshot, Watch } from '../application/ports';
+import type { Change, HabitRepository, HabitsWithEntries, HabitUpdate, SafetyCopies, Snapshot, Watch } from '../application/ports';
 import { makeCopy } from '../application/safetyCopy';
 import { habitsFromVersion1, type HabitV1 } from '../application/version1';
 import { habitsFromVersion2, type HabitV2 } from '../application/version2';
@@ -48,6 +48,7 @@ async function readBeforeUpgrade({ name, verno }: Dexie) {
 export class DexieHabitRepository implements HabitRepository {
   private readonly db: HabitDatabase;
   private opening: Promise<unknown> | undefined;
+  private readonly listeners = new Set<(change: Change) => void>();
 
   constructor(private readonly copies: SafetyCopies, name = 'habit-tracker') {
     this.db = new HabitDatabase(name);
@@ -79,24 +80,28 @@ export class DexieHabitRepository implements HabitRepository {
     return { habits, entries, categories };
   }
 
-  addHabits(make: (existing: Habit[]) => Habit[]) {
+  async addHabits(make: (existing: Habit[]) => Habit[]) {
     // Made once, so that a second try saves the same habits again and not twice as many.
     let added: Habit[] | undefined;
-    return this.use(() => this.db.transaction('rw', this.db.habits, async () => {
+    return this.report({}, this.use(() => this.db.transaction('rw', this.db.habits, async () => {
       added ??= make(await this.habitsInOrder());
       await this.db.habits.bulkPut(added);
       return added;
-    }));
+    })));
   }
 
-  async saveHabits(habits: Habit[]) {
-    await this.use(() => this.db.habits.bulkPut(habits));
+  changeHabit(id: string, change: (current: Habit) => Habit) {
+    return this.report({}, this.use(() => this.db.transaction('rw', this.db.habits, async () => {
+      const current = await this.db.habits.get(id);
+      if (!current) throw new Error('This habit no longer exists.');
+      await this.db.habits.put(change(current));
+    })));
   }
 
   deleteHabit(id: string) {
     // Kept from the first try, because a second one may find the habit already gone.
     let removed: HabitsWithEntries | undefined;
-    return this.use(() => this.db.transaction('rw', this.db.habits, this.db.entries, async () => {
+    return this.report({ removed: [id] }, this.use(() => this.db.transaction('rw', this.db.habits, this.db.entries, async () => {
       removed ??= {
         habits: await this.db.habits.where('id').equals(id).toArray(),
         entries: await this.logRange(id, null).toArray(),
@@ -104,19 +109,19 @@ export class DexieHabitRepository implements HabitRepository {
       await this.db.habits.delete(id);
       await this.logRange(id, null).delete();
       return removed;
-    }));
+    })));
   }
 
   putBack({ habits, entries }: HabitsWithEntries) {
-    return this.use(() => this.db.transaction('rw', this.db.habits, this.db.entries, async () => {
+    return this.report({}, this.use(() => this.db.transaction('rw', this.db.habits, this.db.entries, async () => {
       await this.db.habits.bulkPut(habits);
       await this.db.entries.bulkPut(entries);
-    }));
+    })));
   }
 
-  updateEntry(habitId: string, date: LocalDate, change: (current: Entry | null) => Entry | null) {
+  async updateEntry(habitId: string, date: LocalDate, change: (current: Entry | null) => Entry | null) {
     let tried: { before: Entry | null; after: Entry | null } | undefined;
-    return this.use(() => this.db.transaction('rw', this.db.habits, this.db.entries, async () => {
+    const before = await this.use(() => this.db.transaction('rw', this.db.habits, this.db.entries, async () => {
       if (!(await this.db.habits.get(habitId))) throw new Error('This habit no longer exists.');
       const current = (await this.db.entries.get([habitId, date])) ?? null;
       // On a second try, the first one may turn out to have been saved. Adding again would count twice.
@@ -126,20 +131,48 @@ export class DexieHabitRepository implements HabitRepository {
       else await this.db.entries.delete([habitId, date]);
       return current;
     }));
+    const day = { habitId, date };
+    this.tell(tried!.after ? { day } : { day, cleared: [day] });
+    return before;
   }
 
   async updateCategories(change: (current: Category[]) => Category[]) {
     // Made once, because a second try may find the change already saved.
     let next: Category[] | undefined;
+    const removed = new Set<string>();
     await this.use(() => this.db.transaction('rw', this.db.categories, async () => {
-      next ??= change(await this.categoriesInOrder());
+      const current = await this.categoriesInOrder();
+      next ??= change(current);
+      for (const { id } of current) if (!next.some((category) => category.id === id)) removed.add(id);
       await this.db.categories.clear();
       await this.db.categories.bulkAdd(next);
     }));
+    this.tell({ removed: [...removed] });
   }
 
-  replaceAll({ habits, entries, categories }: Snapshot) {
-    return this.use(() => this.db.transaction('rw', this.db.tables, async () => {
+  async updateBetween(from: LocalDate, to: LocalDate, change: (entries: Entry[]) => { put?: Entry[]; clear?: Pick<Entry, 'habitId' | 'date'>[] }) {
+    // Safe to try twice: what was saved the first time is among the entries that the second is given.
+    const cleared = new Map<string, Pick<Entry, 'habitId' | 'date'>>();
+    await this.use(() => this.db.transaction('rw', this.db.habits, this.db.entries, async () => {
+      const { put = [], clear = [] } = change(await this.db.entries.where('date').between(from, to, true, true).toArray());
+      const ids = new Set(await this.db.habits.toCollection().primaryKeys());
+      for (const { habitId, date } of clear) cleared.set(`${habitId} ${date}`, { habitId, date });
+      await this.db.entries.bulkDelete(clear.map(({ habitId, date }): [string, LocalDate] => [habitId, date]));
+      await this.db.entries.bulkPut(put.filter(({ habitId }) => ids.has(habitId)));
+    }));
+    this.tell({ cleared: [...cleared.values()] });
+  }
+
+  async replaceAll({ habits, entries, categories }: Snapshot) {
+    const kept = new Set([...habits, ...categories].map(({ id }) => id));
+    const removed = new Set<string>();
+    const logged = new Set(entries.map(({ habitId, date }) => `${habitId} ${date}`));
+    const cleared = new Map<string, Pick<Entry, 'habitId' | 'date'>>();
+    await this.use(() => this.db.transaction('rw', this.db.tables, async () => {
+      const before = [...(await this.db.habits.toCollection().primaryKeys()), ...(await this.db.categories.toCollection().primaryKeys())];
+      for (const id of before) if (!kept.has(id)) removed.add(id);
+      for (const [habitId, date] of (await this.db.entries.toCollection().primaryKeys()))
+        if (kept.has(habitId) && !logged.has(`${habitId} ${date}`)) cleared.set(`${habitId} ${date}`, { habitId, date });
       await Promise.all(this.db.tables.map((table) => table.clear()));
       await this.db.categories.bulkAdd(categories);
       await this.db.habits.bulkAdd(habits);
@@ -150,6 +183,74 @@ export class DexieHabitRepository implements HabitRepository {
       if (savedHabits !== habits.length || savedEntries !== entries.length || savedCategories !== categories.length)
         throw new Error('The phone did not keep everything, so nothing was replaced.');
     }));
+    this.tell({ removed: [...removed], cleared: [...cleared.values()] });
+  }
+
+  onChange(listener: (change: Change) => void) {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
+  }
+
+  readLog(habitId: string) {
+    return this.use(() => this.logRange(habitId, null).toArray());
+  }
+
+  updateHabit(id: string, months: string[] | 'all', change: (habit: Habit | null, entries: Entry[]) => HabitUpdate) {
+    return this.use(() => this.db.transaction('rw', this.db.habits, this.db.entries, async () => {
+      const current = (await this.db.habits.get(id)) ?? null;
+      const entries = months === 'all'
+        ? await this.logRange(id, null).toArray()
+        : (await Promise.all(months.map((month) =>
+          this.db.entries.where('[habitId+date]').between([id, `${month}-01`], [id, `${month}-31`], true, true).toArray()))).flat();
+      const { habit, put = [], clear = [] } = change(current, entries);
+      if (habit === null) {
+        await this.db.habits.delete(id);
+        await this.logRange(id, null).delete();
+        return;
+      }
+      if (habit) await this.db.habits.put(habit);
+      await this.db.entries.bulkDelete(clear.map((date): [string, LocalDate] => [id, date]));
+      await this.db.entries.bulkPut(put);
+    }));
+  }
+
+  async receiveCategories(change: (current: Category[]) => Category[]) {
+    await this.use(() => this.db.transaction('rw', this.db.categories, async () => {
+      const next = change(await this.categoriesInOrder());
+      await this.db.categories.clear();
+      await this.db.categories.bulkAdd(next);
+    }));
+  }
+
+  changeId(from: string, to: string) {
+    return this.use(() => this.db.transaction('rw', this.db.tables, async () => {
+      const category = await this.db.categories.get(from);
+      if (category) {
+        await this.db.categories.put({ ...category, id: to });
+        await this.db.categories.delete(from);
+        await this.db.habits.filter((habit) => habit.categoryId === from).modify({ categoryId: to });
+      }
+      const habit = await this.db.habits.get(from);
+      if (!habit) return;
+      const entries = await this.logRange(from, null).toArray();
+      await this.db.habits.put({ ...habit, id: to });
+      await this.db.entries.bulkPut(entries.map((entry) => ({ ...entry, habitId: to })));
+      // Throwing here, inside the transaction, brings the old id back.
+      if ((await this.logRange(to, null).count()) < entries.length) throw new Error('The phone did not keep every day.');
+      await this.logRange(from, null).delete();
+      await this.db.habits.delete(from);
+    }));
+  }
+
+  private tell(change: Change) {
+    this.listeners.forEach((listener) => listener(change));
+  }
+
+  /** Tells the listeners once the work has been saved. */
+  private async report<T>(change: Change, work: Promise<T>): Promise<T> {
+    const result = await work;
+    this.tell(change);
+    return result;
   }
 
   /** Dexie re-runs the query only when a write lands in the key range it read. */

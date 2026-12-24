@@ -1,5 +1,6 @@
-import { isDone, isSkipped, validateDraft, type Entry, type Habit, type HabitDraft } from '../domain/habit';
-import type { LocalDate } from '../domain/localDate';
+import { isDone, isDue, isSkipped, validateDraft, type Entry, type Habit, type HabitDraft } from '../domain/habit';
+import { eachDay, type LocalDate } from '../domain/localDate';
+import { same } from '../domain/same';
 import { isWave, waveForNewHabit } from '../domain/spectrum';
 import type { HabitRepository, HabitsWithEntries } from './ports';
 import type { SafetyService } from './safetyService';
@@ -32,6 +33,15 @@ export interface DayBefore {
   entry: Entry | null;
 }
 
+/** Days that were skipped, or whose skip was taken back, for undoing it. */
+export interface SkippedDays {
+  from: LocalDate;
+  to: LocalDate;
+  skips: Entry[];
+}
+
+const keyOf = ({ habitId, date }: Pick<Entry, 'habitId' | 'date'>) => `${habitId} ${date}`;
+
 /** An amount that rounds to nothing clears the day. Any other replaces a skip. */
 function amountEntry(habit: Habit, date: LocalDate, amount: number, current: Entry | null): Entry | null {
   const value = tidy(amount);
@@ -63,11 +73,17 @@ export class HabitService {
 
   async edit(habit: Habit, draft: HabitDraft) {
     // Entries mean different things for each kind, so an existing habit keeps the one it has.
-    await this.repository.saveHabits([{ ...habit, ...clean({ ...draft, kind: habit.kind }), ...optional(draft, habit) }]);
+    await this.change(habit, { ...clean({ ...draft, kind: habit.kind }), ...optional(draft, habit) });
   }
 
   async setArchived(habit: Habit, archived: boolean) {
-    await this.repository.saveHabits([{ ...habit, archived }]);
+    await this.repository.changeHabit(habit.id, (current) => ({ ...current, archived }));
+  }
+
+  /** Saves only what differs from the habit as the user saw it. The rest may have changed on another device since. */
+  private async change(seen: Habit, next: Partial<Habit>) {
+    const changed = Object.fromEntries(Object.entries(next).filter(([field, value]) => !same(value, seen[field as keyof Habit]))) as Partial<Habit>;
+    await this.repository.changeHabit(seen.id, (current) => ({ ...current, ...changed }));
   }
 
   /** Resolves to what undoDelete needs to bring the habit back. */
@@ -104,6 +120,48 @@ export class HabitService {
 
   async undoDay({ habitId, date, entry }: DayBefore) {
     await this.repository.updateEntry(habitId, date, () => entry);
+  }
+
+  /** Skips each day on which a habit is due and nothing was logged. Resolves to what was skipped. */
+  async skipDays(habits: Habit[], from: LocalDate, to: LocalDate): Promise<SkippedDays> {
+    const skips = habits.filter(({ archived }) => !archived).flatMap((habit) =>
+      eachDay(from, to).filter((date) => date >= habit.createdOn && isDue(habit, date))
+        .map((date): Entry => ({ habitId: habit.id, date, value: 0, target: habit.target, skipped: true })));
+    return { from, to, skips: await this.putSkips({ from, to, skips }) };
+  }
+
+  /** Takes back the skips of these days. Resolves to those it took back. */
+  async unskipDays(habits: Habit[], from: LocalDate, to: LocalDate): Promise<SkippedDays> {
+    const ids = new Set(habits.map(({ id }) => id));
+    // Kept from the first try, because a second one finds them gone.
+    let skips: Entry[] | undefined;
+    await this.repository.updateBetween(from, to, (entries) => {
+      skips ??= entries.filter((entry) => ids.has(entry.habitId) && isSkipped(entry));
+      return { clear: skips };
+    });
+    return { from, to, skips: skips! };
+  }
+
+  /** A day that was logged in the meantime stays as it is. */
+  async undoSkipDays({ from, to, skips }: SkippedDays) {
+    const keys = new Set(skips.map(keyOf));
+    await this.repository.updateBetween(from, to, (entries) => ({ clear: entries.filter((entry) => keys.has(keyOf(entry)) && isSkipped(entry)) }));
+  }
+
+  async undoUnskipDays(days: SkippedDays) {
+    await this.putSkips(days);
+  }
+
+  private async putSkips({ from, to, skips }: SkippedDays): Promise<Entry[]> {
+    // Kept from the first try, since a second one would find its own skips and call them older ones.
+    let put: Entry[] | undefined;
+    await this.repository.updateBetween(from, to, (entries) => {
+      const taken = new Set(entries.map(keyOf));
+      const free = skips.filter((skip) => !taken.has(keyOf(skip)));
+      put ??= free;
+      return { put: free };
+    });
+    return put!;
   }
 
   /** Resolves to what undoDay needs. */

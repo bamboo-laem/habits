@@ -16,8 +16,26 @@ export interface Snapshot extends HabitsWithEntries {
 /** Watches call onData now and after each change to what they cover. Call the function they return to stop. */
 export type Watch<T> = (onData: (data: T) => void, onError: (error: unknown) => void) => () => void;
 
+/** What a save touched. */
+export interface Change {
+  /** Habits and categories that the user removed. */
+  removed?: string[];
+  /** Days that the user cleared, of habits that are still there. */
+  cleared?: Pick<Entry, 'habitId' | 'date'>[];
+  /** The only day it touched. Left out, it may have been anything. */
+  day?: { habitId: string; date: LocalDate };
+}
+
+/** What to do to a habit and its days. */
+export interface HabitUpdate {
+  /** Null deletes it with all its days. Left out, it stays as it is. */
+  habit?: Habit | null;
+  put?: Entry[];
+  clear?: LocalDate[];
+}
+
 /**
- * Where habits are kept. Today that is the phone; a synced version would implement this too.
+ * Where habits are kept. That is always the phone, also with an online backup.
  * Watches are narrow on purpose: logging one habit must not reload the others.
  */
 export interface HabitRepository {
@@ -35,7 +53,8 @@ export interface HabitRepository {
 
   /** Reads and writes in one transaction, so habits made at the same moment do not get the same place. */
   addHabits(make: (existing: Habit[]) => Habit[]): Promise<Habit[]>;
-  saveHabits(habits: Habit[]): Promise<void>;
+  /** Reads and writes in one transaction. Refuses if the habit no longer exists, so that nothing brings it back without its days. */
+  changeHabit(id: string, change: (current: Habit) => Habit): Promise<void>;
   /** Also deletes the habit's entries. Resolves to what was removed. */
   deleteHabit(id: string): Promise<HabitsWithEntries>;
   /** Puts back what deleteHabit removed. */
@@ -47,8 +66,24 @@ export interface HabitRepository {
   updateEntry(habitId: string, date: LocalDate, change: (current: Entry | null) => Entry | null): Promise<Entry | null>;
   /** Reads and writes in one transaction, so two categories cannot get the same name. */
   updateCategories(change: (current: Category[]) => Category[]): Promise<void>;
+  /** Changes many days or, if any of it fails, none. Days of habits that no longer exist are left out. It is given every entry between the two days, both included. */
+  updateBetween(from: LocalDate, to: LocalDate, change: (entries: Entry[]) => { put?: Entry[]; clear?: Pick<Entry, 'habitId' | 'date'>[] }): Promise<void>;
   /** Replaces everything or, if any of it fails, nothing. */
   replaceAll(snapshot: Snapshot): Promise<void>;
+
+  /** Calls back after each change that the user made. Call the function it returns to stop. */
+  onChange(listener: (change: Change) => void): () => void;
+  /** All entries of one habit. */
+  readLog(habitId: string): Promise<Entry[]>;
+  /**
+   * For what comes from the online backup, and not reported by onChange. Reads and writes in one transaction, so a tap
+   * at that moment is not lost. It is given the entries of the months named, such as "2026-12", or of all of them.
+   */
+  updateHabit(id: string, months: string[] | 'all', change: (habit: Habit | null, entries: Entry[]) => HabitUpdate): Promise<void>;
+  /** The same for categories. */
+  receiveCategories(change: (current: Category[]) => Category[]): Promise<void>;
+  /** Gives a habit or category another id, with everything that belongs to it, or changes nothing. */
+  changeId(from: string, to: string): Promise<void>;
 }
 
 export type CopyReason = 'daily' | 'delete' | 'restore' | 'upgrade';

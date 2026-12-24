@@ -1,6 +1,14 @@
 import type { KnownHabits } from '../application/dataState';
 import type { WeekStart } from '../domain/localDate';
 
+/** A code for the online backup that was asked for and not typed in yet. Without the code itself, it opens nothing. */
+export interface PendingCode {
+  email: string;
+  challenge: string;
+  /** In milliseconds. */
+  askedAt: number;
+}
+
 export interface Settings {
   weekStart: WeekStart;
   /** ISO time of the last export, or null if there has not been one. */
@@ -11,10 +19,11 @@ export interface Settings {
   palette: string;
   /** The keys of the sections that are folded on Today. */
   collapsed: string[];
+  pendingCode: PendingCode | null;
 }
 
 const KEY = 'habit-tracker.settings';
-const DEFAULTS: Settings = { weekStart: 1, lastBackup: null, known: null, palette: 'spectrum', collapsed: [] };
+const DEFAULTS: Settings = { weekStart: 1, lastBackup: null, known: null, palette: 'spectrum', collapsed: [], pendingCode: null };
 
 function load(): Settings {
   try {

@@ -16,6 +16,25 @@ test('deleting and archiving can be undone, with the history', async ({ page }) 
   await expect(open).toBeVisible();
 });
 
+test('a second tap on Delete does not spoil the Undo', async ({ page }) => {
+  await restore(page, madeUpBackup(3, 40).json);
+  await page.getByRole('button', { name: 'Open Habit 1' }).click();
+  // Both in one moment, before the screen can change.
+  await page.getByRole('button', { name: 'Delete' }).evaluate((button: HTMLButtonElement) => { button.click(); setTimeout(() => button.click()); });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(lamp(page, 'Habit 1')).toContainText('40 days in a row');
+});
+
+test('without a server in the build, nothing offers an email backup', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Add your first habit' })).toBeVisible();
+  await expect(page.getByText(/email/i)).toHaveCount(0);
+  await page.goto('/#/settings');
+  await expect(page.getByRole('heading', { name: 'Backup', exact: true })).toBeVisible();
+  await expect(page.getByText(/email/i)).toHaveCount(0);
+});
+
 test('an archived habit comes back from Settings', async ({ page }) => {
   await restore(page, madeUpBackup(1, 5).json);
   await page.getByRole('button', { name: 'Open Habit 1' }).click();
@@ -85,4 +104,24 @@ test('a backup that is due is asked for, and its date is remembered', async ({ p
   await expect(page.getByText('Time for a backup.')).toHaveCount(0);
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(page.getByText(/^Last one made on .*\d{4}\./)).toBeVisible();
+});
+
+test('saving an edit keeps what changed elsewhere while the sheet was open', async ({ page }) => {
+  await restore(page, madeUpBackup(1, 5).json);
+  await page.getByRole('button', { name: 'Open Habit 1' }).click();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await expect(page.getByLabel('Name')).toHaveValue('Habit 1');
+
+  const other = await page.context().newPage();
+  await other.goto('./#/');
+  await other.getByRole('button', { name: 'Open Habit 1' }).click();
+  await other.getByRole('button', { name: 'Edit' }).click();
+  await other.getByLabel('Name').fill('Renamed');
+  await other.getByRole('button', { name: 'Save' }).click();
+  await expect(other.getByRole('heading', { name: 'Renamed' })).toBeVisible();
+
+  await page.getByLabel('Cue: when, or after what?').fill('After coffee');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('heading', { name: 'Renamed' })).toBeVisible();
+  await expect(page.getByText('After coffee').first()).toBeVisible();
 });

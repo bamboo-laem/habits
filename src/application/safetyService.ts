@@ -1,5 +1,6 @@
 import { localDateOf } from '../domain/localDate';
 import type { CopyReason, HabitRepository, SafetyCopies, Snapshot } from './ports';
+import { withSafeIds } from './safeId';
 import { makeCopy, makeCopyGently } from './safetyCopy';
 
 /** Keeps copies on the device, and makes one before anything that replaces or deletes history. */
@@ -42,7 +43,7 @@ export class SafetyService {
   /** Replaces everything. What was there is copied first, so this can be undone by restoring that copy. */
   async restore(snapshot: Snapshot) {
     await this.copyNow('restore');
-    await this.repository.replaceAll(snapshot);
+    await this.repository.replaceAll(await withSafeIds(snapshot));
   }
 
   async restoreCopy(id: number) {

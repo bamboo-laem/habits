@@ -17,7 +17,9 @@ export function EditHabitSheet({ habit, onClose }: { habit: Habit; onClose: () =
   return <Sheet title="Edit habit" onClose={onClose}><EditForm habit={habit} /></Sheet>;
 }
 
-function EditForm({ habit }: { habit: Habit }) {
+function EditForm({ habit: current }: { habit: Habit }) {
+  // As it was on opening. Something may arrive from another device meanwhile, and saving must not take that back.
+  const [habit] = useState(current);
   const { service, run } = useApp();
   const others = (useHabits() ?? []).filter(({ id, archived }) => id !== habit.id && !archived);
   const close = useCloseSheet();

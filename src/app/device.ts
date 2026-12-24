@@ -5,6 +5,9 @@ const isInstalled =
 /** iOS gives the Home Screen app its own storage, so habits added in Safari would be left behind. */
 export const shouldInstallFirst = isIos && !isInstalled;
 
+/** Shown to the user in the list of devices that use their online backup. */
+export const deviceName = isIos ? 'iPhone or iPad' : /Android/.test(navigator.userAgent) ? 'Android phone' : 'Computer';
+
 /** Offers a file through the share sheet on phones, or as a download. Resolves to false if the user cancels. */
 export async function offerFile(name: string, text: string): Promise<boolean> {
   const file = new File([text], name, { type: 'application/json' });

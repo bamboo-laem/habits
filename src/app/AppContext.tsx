@@ -1,11 +1,13 @@
 import { createContext, use, useCallback, useMemo, type ReactNode } from 'react';
 import type { CategoryService } from '../application/categoryService';
 import type { HabitService } from '../application/habitService';
+import type { OnlineBackup } from '../application/online/onlineBackup';
 import type { HabitRepository } from '../application/ports';
 import type { SafetyService } from '../application/safetyService';
 import { useToast } from '../components/Toast';
 import type { Category } from '../domain/category';
 import type { Habit } from '../domain/habit';
+import { useOnlineRuns } from './useOnlineRuns';
 import { useKeepSafe } from './useSafety';
 import { useWatch } from './useWatch';
 
@@ -14,18 +16,21 @@ interface App {
   service: HabitService;
   categoryService: CategoryService;
   safety: SafetyService;
+  /** Null in a build that has no server to back up to. */
+  online: OnlineBackup | null;
   /** Waits for a save and tells the user if it fails. Resolves to whether it worked. */
   run: (work: Promise<unknown>, done?: string) => Promise<boolean>;
 }
 
-const AppContext = createContext<App | null>(null);
+export const AppContext = createContext<App | null>(null);
 const HabitsContext = createContext<Habit[] | undefined>(undefined);
 const CategoriesContext = createContext<Category[] | undefined>(undefined);
 
-export function AppProvider({ repository, service, categoryService, safety, children }: Omit<App, 'run'> & { children: ReactNode }) {
+export function AppProvider({ repository, service, categoryService, safety, online, children }: Omit<App, 'run'> & { children: ReactNode }) {
   const habits = useWatch(repository.watchHabits);
   const categories = useWatch(repository.watchCategories);
   useKeepSafe(habits, safety);
+  useOnlineRuns(online);
   const toast = useToast();
 
   const run = useCallback(async (work: Promise<unknown>, done?: string) => {
@@ -40,7 +45,7 @@ export function AppProvider({ repository, service, categoryService, safety, chil
     }
   }, [toast]);
 
-  const app = useMemo(() => ({ repository, service, categoryService, safety, run }), [repository, service, categoryService, safety, run]);
+  const app = useMemo(() => ({ repository, service, categoryService, safety, online, run }), [repository, service, categoryService, safety, online, run]);
   return (
     <AppContext value={app}>
       <HabitsContext value={habits}>

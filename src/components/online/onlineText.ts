@@ -1,0 +1,14 @@
+import type { OnlineStatus } from '../../application/online/onlineBackup';
+
+const timeOf = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+
+export function onlineText(status: Extract<OnlineStatus, { is: 'on' }>): string {
+  const last = status.doneAt ? ` Everything was last backed up on ${timeOf(status.doneAt)}.` : '';
+  switch (status.sync) {
+    case 'done': return `Everything is backed up. Last checked on ${timeOf(status.doneAt!)}.`;
+    case 'saving': return status.progress === null ? 'Backing up…' : `Backing up… ${Math.floor(status.progress * 100)}%`;
+    case 'waiting': return `Your last changes will be backed up in a moment.${last}`;
+    case 'signed-out': return `This phone was signed out, so new changes are not backed up. Sign in again to carry on.${last}`;
+    case 'failed': return `${status.problem ?? 'The backup did not work.'}${last}`;
+  }
+}

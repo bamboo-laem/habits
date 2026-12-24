@@ -41,6 +41,15 @@ const entry = z.union([
   logged.extend({ value: z.literal(0), skipped: z.literal(true) }),
 ]) satisfies z.ZodType<Entry>;
 
+function read<T>(schema: z.ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value);
+  if (!result.success) throw new Error('This was made by a newer version of the app. Update the app, then try again.');
+  return result.data;
+}
+/** For what comes from the online backup. */
+export const readHabit = (value: unknown): Habit => read(habit, value);
+export const readCategory = (value: unknown): Category => read(category, value);
+
 const file = { app: z.literal('habit-tracker'), exportedAt: z.string() };
 const backup = z.discriminatedUnion('version', [
   z.object({ ...file, version: z.literal(1), habits: z.array(habitV1), entries: z.array(logged) }),

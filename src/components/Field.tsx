@@ -5,10 +5,12 @@ interface Props {
   label: string;
   value: string;
   error: string | undefined;
-  maxLength: number;
+  maxLength?: number;
   onChange: (value: string) => void;
   placeholder?: string;
-  inputMode?: 'decimal';
+  type?: 'email' | 'date';
+  inputMode?: 'decimal' | 'numeric' | 'email';
+  autoComplete?: 'email' | 'one-time-code';
   autoCapitalize?: 'none' | 'sentences';
 }
 
