@@ -12,3 +12,6 @@ function mount(count) {
 
 switcher.onclick = (e) => { if (e.target.value) mount(Number(e.target.value)); };
 mount(8);
+
+// iOS Safari ignores the viewport's zoom limit, so the pinch gesture is stopped here.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
