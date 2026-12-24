@@ -1,5 +1,5 @@
 import { expect as expectInTab, test as inTab } from '@playwright/test';
-import { addIdea, expect, lamp, test } from './app';
+import { addIdea, expect, lamp, openRow, test } from './app';
 import { madeUpBackup, restore } from './backupFile';
 import { serveBuild } from './serveBuild';
 
@@ -58,6 +58,7 @@ test('opens and saves offline', async ({ page, context, browserName }) => {
   await page.reload();
   await expect(page.getByText('All done')).toBeVisible();
   await page.getByRole('link', { name: 'Settings' }).click();
+  await openRow(page, 'Backup file');
   await expect(page.getByRole('button', { name: 'Make a backup' })).toBeVisible();
 });
 
@@ -123,6 +124,9 @@ for (const width of [320, 390]) {
     await check('Progress');
     await page.getByRole('link', { name: 'Settings' }).click();
     await check('Settings');
+    await openRow(page, 'Colors');
+    await page.getByRole('button', { name: 'Make my own colors' }).click();
+    await check('My colors');
     await page.goto('./#/');
     await page.getByRole('button', { name: 'Add a habit' }).click();
     await page.getByRole('button', { name: 'Count an amount' }).click();

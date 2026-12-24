@@ -1,4 +1,4 @@
-.list li { display: grid; grid-template-columns: 34px 1fr 76px; align-items: center; gap: 8px; min-height: 24px; font-size: 13px; }
+.list li { display: grid; grid-template-columns: 34px 1fr 76px; align-items: center; gap: 8px; min-height: 24px; font-size: calc(13px * var(--type)); }
 .bar { height: 4px; border-radius: 2px; background: var(--surface-2); overflow: clip; }
 .bar i { display: block; height: 100%; background: var(--wave); }
 .count { text-align: end; color: var(--text-2); font-variant-numeric: tabular-nums; }

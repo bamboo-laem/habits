@@ -18,3 +18,17 @@
 }
 .lit::after { opacity: 0; }
 .lit b { opacity: 1; transform: none; }
+
+/* Moved by the browser alone, because the app is busy loading behind it. */
+.opening .line b { animation: light-up 420ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+.opening .line::before { animation: line-up 420ms ease-out backwards; }
+.opening .line:nth-child(2) { --wait: 65ms; }
+.opening .line:nth-child(3) { --wait: 130ms; }
+.opening .line:nth-child(4) { --wait: 195ms; }
+.opening .line:nth-child(5) { --wait: 260ms; }
+.opening .line:nth-child(6) { --wait: 325ms; }
+.opening .line:nth-child(7) { --wait: 390ms; }
+.opening .line:nth-child(8) { --wait: 455ms; }
+.opening .line b, .opening .line::before { animation-delay: var(--wait, 0ms); }
+@keyframes light-up { from { opacity: 0; transform: scale(0.2, 0.5); } }
+@keyframes line-up { from { opacity: 0; } }

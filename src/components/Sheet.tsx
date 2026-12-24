@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import styles from './Sheet.module.css';
 import { GENTLE, SHEET_IN_MS, SHEET_OUT_MS } from './motion';
 import { prefersCalm } from './prefersCalm';
+import { openSheets } from './openSheets';
 import { useDragToClose } from './useDragToClose';
 import { useKeyboard } from './useKeyboard';
 
@@ -64,6 +65,7 @@ export function Sheet({ title, onClose, short = false, children }: Props) {
   useLayoutEffect(() => {
     const element = dialog.current!;
     element.showModal();
+    openSheets.add(element);
     heading.current!.focus({ preventScroll: true });
     const parts = [scrim.current!, panel.current!];
     parts.forEach((part) => { part.style.opacity = UNSEEN; });
@@ -71,6 +73,7 @@ export function Sheet({ title, onClose, short = false, children }: Props) {
     let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => appear(scrim.current!, panel.current!)); });
     return () => {
       cancelAnimationFrame(frame);
+      openSheets.remove(element);
       element.close();
     };
   }, []);
@@ -79,6 +82,7 @@ export function Sheet({ title, onClose, short = false, children }: Props) {
     // Inert also marks a sheet that is already on its way out, so a second tap does nothing.
     if (panel.current!.inert) return;
     panel.current!.inert = true;
+    openSheets.remove(dialog.current!);
     const timing: KeyframeAnimationOptions = { duration: prefersCalm() ? 120 : SHEET_OUT_MS, easing: GENTLE, fill: 'forwards' };
     scrim.current!.animate({ opacity: 0 }, timing);
     panel.current!.animate(awayFrame(), timing).onfinish = () => {

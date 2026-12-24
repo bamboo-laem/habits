@@ -1,5 +1,5 @@
 /* Buttons look 38px tall. The ::after gives the finger 44px. */
 .group { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--text) 8%, transparent); }
-.group button { position: relative; flex: 1; min-height: 38px; padding: 0 6px; border-radius: 9px; color: var(--text-2); font-size: 14px; font-weight: 500; }
+.group button { position: relative; flex: 1; min-height: 38px; padding: 0 6px; border-radius: 9px; color: var(--text-2); font-size: calc(14px * var(--type)); font-weight: 500; }
 .group button::after { content: ''; position: absolute; inset: -3px; }
 .group button[aria-pressed='true'] { background: color-mix(in srgb, var(--text) 18%, transparent); color: var(--text); }

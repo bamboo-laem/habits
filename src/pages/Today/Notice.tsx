@@ -23,7 +23,7 @@ export function Notice({ logs }: { logs: Logs }) {
 
   if (shouldInstallFirst)
     return <p className={styles.notice}>These habits are only in this browser.
-      <Link to="/settings" onClick={(e) => { e.preventDefault(); toSettings(); }}>Move them</Link></p>;
+      <Link to="/settings" onClick={(e) => { e.preventDefault(); toSettings('backup'); }}>Move them</Link></p>;
   if (status.is === 'on' && status.sync === 'signed-out')
     return <p className={styles.notice}>Email backup has stopped.<button type="button" onClick={openSignIn}>Sign in again</button></p>;
   if (isBackupDue(last, logs, today))

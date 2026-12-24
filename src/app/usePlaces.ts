@@ -1,8 +1,18 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 
+/** What a row in Settings opens. */
+export type SettingsSheet = 'colors' | 'text' | 'categories' | 'skip' | 'archived' | 'week' | 'email' | 'backup' | 'copies';
+
+interface SettingsState {
+  from: string;
+  /** Open from the start. */
+  sheet: SettingsSheet | null;
+}
+
 /** The router keeps the state of a screen here. Read when needed, so that hidden screens need not redraw on every switch. */
-const settingsFrom = () => (history.state as { usr?: { from?: string } | null } | null)?.usr?.from ?? '/';
+const settingsState = () => (history.state as { usr?: Partial<SettingsState> | null } | null)?.usr;
+const settingsFrom = () => settingsState()?.from ?? '/';
 
 /**
  * Moves between the screens. Each takes the place of the one before it, so the history holds a single page.
@@ -15,8 +25,10 @@ export function usePlaces() {
     return {
       toToday: (state?: unknown) => go('/', state),
       toProgress: () => go('/progress'),
-      toSettings: () => go('/settings', { from: location.hash.startsWith('#/progress') ? '/progress' : '/' }),
+      toSettings: (sheet: SettingsSheet | null = null) =>
+        go('/settings', { from: location.hash.startsWith('#/progress') ? '/progress' : '/', sheet } satisfies SettingsState),
       leaveSettings: () => go(settingsFrom()),
+      settingsSheet: () => settingsState()?.sheet ?? null,
       settingsCameFrom: () => (settingsFrom() === '/progress' ? 'Progress' : 'Today'),
     };
   }, [navigate]);

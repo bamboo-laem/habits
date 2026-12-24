@@ -9,6 +9,6 @@
 }
 .update {
   position: fixed; z-index: 7; inset: calc(env(safe-area-inset-top, 0px) + 8px) var(--page) auto; display: flex; align-items: center; justify-content: space-between;
-  max-width: calc(var(--column) - 2 * var(--page)); min-height: var(--tap); margin: 0 auto; padding-left: 14px; border-radius: 12px; background: var(--surface-2); font-size: 14px;
+  max-width: calc(var(--column) - 2 * var(--page)); min-height: var(--tap); margin: 0 auto; padding-left: 14px; border-radius: 12px; background: var(--surface-2); font-size: calc(14px * var(--type));
 }
 .update button { min-height: var(--tap); padding: 0 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }

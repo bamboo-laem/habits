@@ -2,9 +2,11 @@
   position: fixed; z-index: 6; inset: auto var(--page) calc(env(safe-area-inset-bottom, 0px) + var(--bar-gap) * 2 + var(--bar-height));
   display: grid; justify-items: center; pointer-events: none;
 }
+/* At the top, because the buttons of a sheet are at its end. */
+.inSheet { inset: calc(env(safe-area-inset-top, 0px) + 10px) var(--page) auto; }
 .toast {
   display: flex; align-items: center; gap: 4px; max-width: 100%; min-height: var(--tap); padding: 0 14px;
-  border-radius: 12px; background: var(--surface-2); font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; pointer-events: auto;
+  border-radius: 12px; background: var(--surface-2); font-size: calc(14px * var(--type)); line-height: 1.3; overflow-wrap: anywhere; pointer-events: auto;
   animation: rise 200ms cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .toast button {

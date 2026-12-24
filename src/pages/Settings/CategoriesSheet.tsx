@@ -7,10 +7,10 @@ import { plural } from '../../components/habitText';
 import { Sheet, useCloseSheet } from '../../components/Sheet';
 import { useToast } from '../../components/Toast';
 import { categoryNameError, type Category } from '../../domain/category';
-import styles from './Categories.module.css';
+import styles from './CategoriesSheet.module.css';
 
 /** The categories in their order. A tap on one renames or deletes it. */
-export function Categories() {
+export function CategoriesSheet({ onClose }: { onClose: () => void }) {
   const { categoryService, run } = useApp();
   const categories = useCategories() ?? [];
   const habits = useHabits() ?? [];
@@ -23,9 +23,8 @@ export function Categories() {
   }
 
   return (
-    <section className={styles.section}>
-      <h2>Categories</h2>
-      {categories.length === 0 && <p className="muted">Group your habits on Today and in Progress, such as Morning or Work.</p>}
+    <Sheet title="Categories" onClose={onClose} short>
+      {categories.length === 0 && <p className={styles.text}>Group your habits on Today and in Progress, such as Morning or Work.</p>}
       <ul>
         {categories.map((category, i) => (
           <li key={category.id} className={styles.category}>
@@ -48,7 +47,7 @@ export function Categories() {
           <CategoryForm category={open === 'new' ? null : open} others={categories.filter((other) => open === 'new' || other.id !== open.id)} />
         </Sheet>
       )}
-    </section>
+    </Sheet>
   );
 }
 

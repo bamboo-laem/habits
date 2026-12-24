@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { waveColor } from '../src/components/waveColor';
 import { waveForNewHabit } from '../src/domain/spectrum';
-import { colorAt, PALETTES, paletteOf } from '../src/theme/palettes';
+import { brightEnough, colorAt, PALETTES, paletteOf } from '../src/theme/palettes';
 
 test('a new habit goes in the middle of the widest gap, ends included', () => {
   expect(waveForNewHabit([0.8])).toBeCloseTo(0.4);
@@ -45,4 +45,25 @@ test('a palette that is not known shows as the spectrum', () => {
   expect(paletteOf('from-a-newer-version')).toBe(spectrum);
   expect(paletteOf('ashrose').name).toBe('Ash rose');
   expect(new Set(PALETTES.map(({ id }) => id)).size).toBe(11);
+});
+
+test("the user's own colors are a palette like the others, and the same object until they change", () => {
+  const stops = ['#ff0000', '#00ff00'];
+  const own = paletteOf('own', stops);
+  expect(own.stops).toEqual(stops);
+  expect(paletteOf('own', stops)).toBe(own);
+  expect(paletteOf('own', ['#0000ff', '#00ff00'])).not.toBe(own);
+});
+test('own colors that are missing or damaged show as the spectrum', () => {
+  for (const stops of [null, [], ['#ff0000'], ['#ff0000', 'red']]) expect(paletteOf('own', stops)).toBe(spectrum);
+  expect(paletteOf('dusk', ['#ff0000', '#00ff00']).name).toBe('Dusk');
+});
+test('a color that would not show on black gets lighter, once, and every other one stays', () => {
+  for (const dark of ['#000000', '#0000ff', '#3a0010']) {
+    const light = brightEnough(dark);
+    expect(light).toMatch(/^#[0-9a-f]{6}$/);
+    expect(light).not.toBe(dark);
+    expect(brightEnough(light)).toBe(light);
+  }
+  for (const { stops } of PALETTES) for (const stop of stops) expect(brightEnough(stop)).toBe(stop);
 });

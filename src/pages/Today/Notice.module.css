@@ -1,2 +1,2 @@
-.notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--tap); color: var(--text-2); font-size: 13px; }
+.notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--tap); color: var(--text-2); font-size: calc(13px * var(--type)); }
 .notice :is(a, button) { display: flex; align-items: center; min-height: var(--tap); flex: none; color: var(--text); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }

@@ -2,12 +2,12 @@
 .detail { display: flow-root; min-height: calc(var(--tap) + 10px); }
 
 .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
-.days button { height: var(--tap); border-radius: 10px; background: var(--surface-2); color: var(--text-2); font-size: 14px; font-weight: 500; }
+.days button { height: var(--tap); border-radius: 10px; background: var(--surface-2); color: var(--text-2); font-size: calc(14px * var(--type)); font-weight: 500; }
 .days button[aria-pressed='true'] { background: var(--text); color: var(--bg); }
 /* Seven 44px targets need slightly more than the width of the smallest iPhone's sheet. */
 @media (max-width: 345px) { .days { margin-inline: -7px; } }
 
-.times { display: grid; grid-template-columns: 1fr var(--tap) var(--tap); align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
+.times { display: grid; grid-template-columns: 1fr var(--tap) var(--tap); align-items: center; gap: 8px; margin-top: 8px; font-size: calc(14px * var(--type)); }
 .times button { display: grid; place-items: center; height: var(--tap); border-radius: 50%; background: var(--surface-2); }
 
 .days button, .times button { transition: transform 120ms ease-out; }

@@ -5,10 +5,13 @@ import { useOnline } from '../../app/useOnline';
 import { ConfirmSheet } from '../../components/ConfirmSheet';
 import { DeleteOnlineSheet } from '../../components/online/DeleteOnlineSheet';
 import { onlineText, TRIAL_NOTE } from '../../components/online/onlineText';
+import { Sheet } from '../../components/Sheet';
 import { useSheets } from '../../components/Sheets';
-import styles from './SettingsPage.module.css';
+import styles from './Sheets.module.css';
 
-export function EmailBackup() {
+export const EmailBackupSheet = ({ onClose }: { onClose: () => void }) => <Sheet title="Email backup" onClose={onClose} short><EmailBackup /></Sheet>;
+
+function EmailBackup() {
   const { run } = useApp();
   const { online, status } = useOnline();
   const { openSignIn } = useSheets();
@@ -17,11 +20,10 @@ export function EmailBackup() {
   const isOut = status.is === 'on' && status.sync === 'signed-out';
 
   return (
-    <section className={styles.section}>
-      <h2>Email backup</h2>
+    <>
       {status.is === 'off' ? (
         <>
-          <p className="muted">Keeps a copy of your habits online by itself. If you lose this phone, sign in with your email and they come back. {TRIAL_NOTE}</p>
+          <p className={styles.text}>Keeps a copy of your habits online by itself. If you lose this phone, sign in with your email and they come back. {TRIAL_NOTE}</p>
           <div className={styles.actions}>
             <button type="button" className="button primary" onClick={openSignIn}><Mail size={16} aria-hidden />Set up email backup</button>
           </div>
@@ -29,7 +31,7 @@ export function EmailBackup() {
       ) : (
         <>
           <p className={styles.email}>{status.email}</p>
-          <p className="muted" role="status">{onlineText(status)}</p>
+          <p className={styles.text} role="status">{onlineText(status)}</p>
           {status.pendingEmail && (
             <p className={styles.warning}>This backup is about to move to {status.pendingEmail}. If that was not you, stop it.
               <button type="button" onClick={() => void run(online.cancelEmailChange(), 'Stopped')}>Stop it</button></p>
@@ -39,7 +41,7 @@ export function EmailBackup() {
               ? <button type="button" className="button primary" onClick={openSignIn}><LogIn size={16} aria-hidden />Sign in again</button>
               : <button type="button" className="button" disabled={status.sync === 'saving'} onClick={() => void online.run()}><CloudUpload size={16} aria-hidden />Back up now</button>}
           </div>
-          <div className={styles.quiet}>
+          <div className={styles.links}>
             <button type="button" onClick={() => setAsking({ what: 'sign-out', email: status.email })}>{isOut ? 'Turn off on this phone' : 'Sign out'}</button>
             {!isOut && <button type="button" onClick={() => setAsking({ what: 'others', email: status.email })}>Sign out other devices</button>}
             {!isOut && <button type="button" onClick={() => setAsking({ what: 'delete', email: status.email })}>Delete the online backup</button>}
@@ -58,6 +60,6 @@ export function EmailBackup() {
         </ConfirmSheet>
       )}
       {asking?.what === 'delete' && <DeleteOnlineSheet email={asking.email} onClose={() => setAsking(null)} />}
-    </section>
+    </>
   );
 }

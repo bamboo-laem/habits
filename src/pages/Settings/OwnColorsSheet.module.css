@@ -1,0 +1,16 @@
+.form { gap: 18px; }
+.preview { border-radius: 12px; background: var(--bg); overflow: clip; }
+.light { height: 110px; }
+.text { color: var(--text-2); font-size: calc(13px * var(--type)); }
+.colors { display: flex; flex-wrap: wrap; gap: 12px; padding: 5px; margin: 0 -5px; }
+.color, .add { flex: none; width: var(--tap); height: var(--tap); border-radius: 50%; }
+.color { position: relative; }
+.color[data-current] { outline: 2px solid var(--text); outline-offset: 3px; }
+.color:has(input:focus-visible) { outline: 2px solid var(--text); outline-offset: 3px; }
+/* Invisible, over the circle, so that a tap opens the phone's own color picker. */
+.color input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.add { display: grid; place-items: center; border: 1.5px dashed var(--text-2); color: var(--text-2); }
+.under { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: -8px; color: var(--text-2); font-size: calc(13px * var(--type)); }
+.under button { min-height: var(--tap); font-size: calc(14px * var(--type)); text-decoration: underline; text-underline-offset: 3px; }
+.starts { display: flex; flex-wrap: wrap; gap: 8px; }
+.starts button { display: flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 12px 0 10px; border-radius: 10px; background: var(--surface-2); font-size: calc(14px * var(--type)); font-weight: 500; }

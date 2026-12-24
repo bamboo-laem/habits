@@ -1,4 +1,4 @@
-.row { contain: layout; display: flex; min-height: var(--tap); }
+.row { contain: layout; display: flex; min-height: var(--tap); padding: 3px 0; }
 .open { flex: 1; display: flex; align-items: center; gap: 10px; text-align: start; }
 .open > svg { color: var(--text-2); }
 .open:active { opacity: 0.6; }

@@ -104,6 +104,6 @@ test('the released version 2 is all there after the update, and the new features
   await expect(lamp(page, 'Kept')).toContainText('Skipped');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.goto('./#/settings');
-  await expect(page.getByRole('button', { name: 'Sunday' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Spectrum' })).toHaveAttribute('aria-pressed', 'true');
+  for (const row of [/^Week starts on\s*Sunday/, /^Colors\s*Spectrum/, /^Text size\s*Small/])
+    await expect(page.getByRole('button', { name: row })).toBeVisible();
 });

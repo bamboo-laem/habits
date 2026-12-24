@@ -1,4 +1,4 @@
-.months { position: relative; height: 18px; font-size: 13px; line-height: 1; color: var(--text-2); }
+.months { position: relative; height: 18px; font-size: calc(13px * var(--type)); line-height: 1; color: var(--text-2); }
 .months span { position: absolute; white-space: nowrap; }
 .year { width: 100%; height: auto; }
 .empty { fill: var(--surface-2); }

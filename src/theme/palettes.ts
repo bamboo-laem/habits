@@ -27,7 +27,25 @@ export const PALETTES: readonly Palette[] = [
   { id: 'strata', name: 'Strata', stops: ['#37759e', '#2b9095', '#5ca477', '#a5b14d', '#e7b643', '#ffbc8b', '#ffd0cf'] },
 ];
 
-export const paletteOf = (id: string) => PALETTES.find((palette) => palette.id === id) ?? SPECTRUM;
+/** The id of the palette that the user mixes. Its stops are kept apart, in the settings. */
+export const OWN_ID = 'own';
+export const FEWEST_STOPS = 2;
+export const MOST_STOPS = 8;
+
+/** The user's own palette, or null if these cannot be one. */
+export function ownPalette(stops: readonly string[] | null): Palette | null {
+  const isWhole = !!stops && stops.length >= FEWEST_STOPS && stops.every((stop) => /^#[0-9a-f]{6}$/i.test(stop));
+  return isWhole ? { id: OWN_ID, name: 'My colors', stops } : null;
+}
+
+let own: { stops: readonly string[]; palette: Palette | null } | undefined;
+
+/** The same object as long as the choice stays the same. */
+export function paletteOf(id: string, ownStops: readonly string[] | null = null): Palette {
+  if (id !== OWN_ID || !ownStops) return PALETTES.find((palette) => palette.id === id) ?? SPECTRUM;
+  if (own?.stops !== ownStops) own = { stops: ownStops, palette: ownPalette(ownStops) };
+  return own.palette ?? SPECTRUM;
+}
 
 /** The two stops around a place, and how far it is from the first to the second. Every color starts here. */
 export function stopsAround({ stops }: Palette, wave: number): { from: string; to: string; share: number } {
@@ -62,6 +80,21 @@ function screenOf([lightness, a, b]: Rgb): Rgb {
     toScreen(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
     toScreen(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
   ];
+}
+
+const hexOf = (color: Rgb) => `#${color.map((share) => Math.round(share * 255).toString(16).padStart(2, '0')).join('')}`;
+
+/** About as dark as the darkest color of the palettes above. */
+const DARKEST = 0.53;
+
+/** The same color, or a lighter one if it could hardly be seen on black. */
+export function brightEnough(hex: string): string {
+  const [, a, b] = oklabOf(hex);
+  const isBright = (color: string) => oklabOf(color)[0] >= DARKEST - 0.005;
+  let color = hex;
+  // A strong blue comes out darker than asked for, because no screen can show it that light. So it takes a few steps.
+  for (let lightness = DARKEST; !isBright(color); lightness += 0.02) color = hexOf(screenOf([lightness, a, b]));
+  return color;
 }
 
 /** The screen color at a place, for a canvas. In CSS, use waveColor(). */

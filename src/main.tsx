@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 import { AppProvider } from './app/AppContext';
 import { ErrorScreen, RouteError } from './app/ErrorScreen';
 import { Shell } from './app/Shell';
+import { applyTextSize } from './app/textSize';
 import { CategoryService } from './application/categoryService';
 import { HabitService } from './application/habitService';
 import { OnlineBackup } from './application/online/onlineBackup';
@@ -36,6 +37,8 @@ const online = address
     alone: (work) => navigator.locks.request('habit-tracker.online', work),
   })
   : null;
+
+applyTextSize();
 
 // Asks the browser not to clear habits when the device runs low on space.
 void navigator.storage?.persist?.();

@@ -1,12 +1,12 @@
 /* On its own a label is a header. In a group, FieldGroup.module.css makes it quieter than the header above it. */
 .label {
   display: block; margin-bottom: var(--label-gap, 8px); color: var(--label-color, inherit);
-  font-size: var(--label-size, 16px); font-weight: var(--label-weight, 700); line-height: 1.25;
+  font-size: var(--label-size, calc(16px * var(--type))); font-weight: var(--label-weight, 700); line-height: 1.25;
 }
 .input {
   width: 100%; height: var(--tap); padding: 0 12px; border: 1px solid transparent; border-radius: 10px;
-  background: var(--surface-2); font-size: 16px; scroll-margin: 28px 0 12px;
+  background: var(--surface-2); font-size: calc(16px * var(--type)); scroll-margin: 28px 0 12px;
 }
 .input::placeholder { color: var(--text-2); opacity: 1; }
 .input[aria-invalid='true'] { border-color: var(--danger); }
-.error { margin-top: 4px; color: var(--danger); font-size: 13px; }
+.error { margin-top: 4px; color: var(--danger); font-size: calc(13px * var(--type)); }

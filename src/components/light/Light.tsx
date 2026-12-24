@@ -1,5 +1,6 @@
 import { memo, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { usePalette } from '../../app/usePalette';
+import type { Palette } from '../../theme/palettes';
 import { prefersCalm } from '../prefersCalm';
 import { waveColor } from '../waveColor';
 import styles from './Light.module.css';
@@ -21,11 +22,19 @@ interface Props {
   full: boolean;
   /** What the light shows. Only a change within one scene is celebrated. */
   scene?: string;
+  /** Left out, it is the one the user chose. */
+  palette?: Palette;
+  /** Plays once at the start: the lines light up one by one, and then it is full. */
+  isOpening?: boolean;
   className?: string | undefined;
 }
 
-export function Light({ lines, full, scene, className = '' }: Props) {
-  const palette = usePalette();
+/** When all lines are lit. Light.module.css says how they get there. */
+const LINES_LIT_MS = 560;
+
+export function Light({ lines, full, scene, palette: given, isOpening = false, className = '' }: Props) {
+  const chosen = usePalette();
+  const palette = given ?? chosen;
   const sun = useRef<HTMLElement>(null);
   const flare = useRef<HTMLElement>(null);
   const last = useRef({ full, scene });
@@ -36,20 +45,23 @@ export function Light({ lines, full, scene, className = '' }: Props) {
     if (full && !before.full && scene === before.scene && !prefersCalm()) burst(sun.current!, flare.current!);
   }, [full, scene]);
 
+  useLayoutEffect(() => {
+    if (isOpening && !prefersCalm()) burst(sun.current!, flare.current!, LINES_LIT_MS);
+  }, [isOpening]);
+
   const image = { backgroundImage: sunlight(palette) };
   return (
-    <div className={`${styles.light} ${full ? styles.full : ''} ${className}`} aria-hidden>
+    <div className={`${styles.light} ${full ? styles.full : ''} ${isOpening ? styles.opening : ''} ${className}`} aria-hidden>
       <i ref={sun} className={styles.sun} style={image} />
       <i ref={flare} className={styles.sun} style={image} />
       <div className={styles.lines} style={{ '--reach': lineReach(lines.length) } as CSSProperties}>
-        {lines.map(({ id, wave, share, off }) => <Line key={id} wave={wave} count={lines.length} share={share} off={off} />)}
+        {lines.map(({ id, wave, share, off }) => <Line key={id} palette={palette} wave={wave} count={lines.length} share={share} off={off} />)}
       </div>
     </div>
   );
 }
 
-const Line = memo(function Line({ wave, count, share, off }: Omit<LightLine, 'id'> & { count: number }) {
-  const palette = usePalette();
+const Line = memo(function Line({ palette, wave, count, share, off }: Omit<LightLine, 'id'> & { palette: Palette; count: number }) {
   return (
     <i className={`${styles.line} ${share === 1 ? styles.lit : ''} ${off ? styles.off : ''}`}
       style={{ '--wave': waveColor(palette, wave), '--share': share, left: `${place(wave) * 100}%` } as CSSProperties}>
@@ -59,13 +71,13 @@ const Line = memo(function Line({ wave, count, share, off }: Omit<LightLine, 'id
 });
 
 /** Like a slit opening: light spreads up and down, flares once, and stays. */
-function burst(sun: HTMLElement, flare: HTMLElement) {
+function burst(sun: HTMLElement, flare: HTMLElement, wait = 0) {
   sun.animate(
     [{ opacity: 0, transform: 'scaleY(0.55)' }, { opacity: 1, offset: 0.3 }, { opacity: 1, transform: 'none' }],
-    { duration: 1000, delay: 140, fill: 'backwards', easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    { duration: 1000, delay: wait + 140, fill: 'backwards', easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
   );
   flare.animate(
     [{ opacity: 0 }, { opacity: 0.8, offset: 0.25 }, { opacity: 0, transform: 'scaleY(1.7)' }],
-    { duration: 1200, delay: 380, easing: 'ease-out' },
+    { duration: 1200, delay: wait + 380, easing: 'ease-out' },
   );
 }

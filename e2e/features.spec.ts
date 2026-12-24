@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { addIdea, expect, lamp, test } from './app';
+import { addIdea, closeSheets, expect, lamp, openRow, test } from './app';
 import { madeUpBackup, restore } from './backupFile';
 
 const inProgress = (page: Page) => page.getByRole('main', { name: 'Progress' });
@@ -15,11 +15,13 @@ test('a palette changes every color at once, and is remembered', async ({ page }
   });
   const before = await look();
   await page.getByRole('link', { name: 'Settings' }).click();
-  const colors = page.getByRole('group', { name: 'Colors' });
+  await openRow(page, 'Colors');
+  const colors = page.getByRole('group', { name: 'Palettes' });
   await expect(colors.getByRole('button')).toHaveCount(11);
   await colors.getByRole('button', { name: 'Moss' }).click();
   await expect(colors.getByRole('button', { name: 'Moss' })).toHaveAttribute('aria-pressed', 'true');
   await expect(colors.getByRole('button', { pressed: true })).toHaveCount(1);
+  await closeSheets(page);
   await page.getByRole('link', { name: 'Back to Today' }).click();
   await expect(lamp(page, 'Habit 1')).toBeVisible();
   const after = await look();
@@ -69,6 +71,7 @@ test('rename, reorder and delete categories, and undo it', async ({ page }) => {
   const grouped = habits.map((habit, i) => ({ ...habit, categoryId: categories[i % 2]!.id }));
   await restore(page, JSON.stringify({ app: 'habit-tracker', version: 3, exportedAt: new Date().toISOString(), habits: grouped, entries, categories }));
   await page.getByRole('link', { name: 'Settings' }).click();
+  await openRow(page, 'Categories');
   const names = page.getByRole('button', { name: /^Edit / });
 
   await page.getByRole('button', { name: 'Move Two up' }).click();
@@ -86,6 +89,7 @@ test('rename, reorder and delete categories, and undo it', async ({ page }) => {
   await expect(names).toHaveText([/^Two/]);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(names).toHaveText([/^Two/, /^First2 habits/]);
+  await closeSheets(page);
   await page.getByRole('link', { name: 'Back to Today' }).click();
   await expect(page.getByRole('button', { name: 'First, 0 of 2 done' })).toBeVisible();
 });
@@ -146,16 +150,20 @@ test('a cue is optional and does not make a row taller', async ({ page }) => {
 
 test('skip several days at once from Settings, and undo it', async ({ page }) => {
   await restore(page, madeUpBackup(3, 20).json);
-  const skipToday = async (which?: string) => {
+  const skipToday = async (which?: string[]) => {
     await page.getByRole('button', { name: 'Skip several days' }).click();
-    if (which) await page.getByLabel('Which habits?').selectOption(which);
-    await page.getByRole('button', { name: 'Skip these days' }).click();
+    if (which) {
+      await page.getByRole('button', { name: 'Choose', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Choose a habit' })).toBeDisabled();
+      for (const name of which) await page.getByRole('checkbox', { name }).click();
+    }
+    await page.getByRole('button', { name: which ? `Skip ${which.length} habits` : 'Skip 3 habits' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   };
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Skip several days' }).click();
   await page.getByLabel('Last day').fill('2020-01-01');
-  await page.getByRole('button', { name: 'Skip these days' }).click();
+  await page.getByRole('button', { name: 'Skip 3 habits' }).click();
   await expect(page.getByLabel('Last day')).toBeFocused();
   await expect(page.getByText('This is before the first day.')).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
@@ -164,8 +172,9 @@ test('skip several days at once from Settings, and undo it', async ({ page }) =>
   await skipToday();
   await expect(page.getByText('1 day skipped')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await skipToday('Habit 2');
+  await skipToday(['Habit 2', 'Habit 3']);
   await page.getByRole('link', { name: 'Back to Today' }).click();
   await expect(lamp(page, 'Habit 2')).toContainText('Skipped');
-  await expect(page.getByText('2 to go')).toBeVisible();
+  await expect(lamp(page, 'Habit 3')).toContainText('Skipped');
+  await expect(page.getByText('1 to go')).toBeVisible();
 });

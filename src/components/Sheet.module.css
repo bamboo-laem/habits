@@ -37,12 +37,12 @@
   content: ''; position: absolute; top: 6px; left: 50%; width: 32px; height: 4px; margin-left: -16px;
   border-radius: 2px; background: var(--text); opacity: 0.28;
 }
-.title { flex: 1; min-width: 0; padding: 6px 0; font-size: 18px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.title { flex: 1; min-width: 0; padding: 6px 0; font-size: calc(18px * var(--type)); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .close { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 12px; color: var(--text-2); }
 
 .body {
   --end: calc(env(safe-area-inset-bottom, 0px) + 16px);
-  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden auto; overscroll-behavior: contain; font-size: 15px;
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden auto; overscroll-behavior: contain; font-size: calc(15px * var(--type));
   /* The space at the top keeps the edge from cutting into the first line of text. */
   padding: 6px var(--page) 0; scroll-padding-bottom: calc(max(var(--keyboard, 0px), 76px + var(--end)) + 12px);
 }
@@ -60,6 +60,6 @@
 }
 .body :global(.pinned) > :global(.button) { width: 100%; }
 .body :global(.pinned) > :global(.failed) { margin: 0 0 10px; }
-.body :global(.button) { font-size: 15px; }
+.body :global(.button) { font-size: calc(15px * var(--type)); }
 .close, .body :global(.button) { transition: transform 120ms ease-out; }
 .close:active, .body :global(.button):active { transform: scale(0.96); }

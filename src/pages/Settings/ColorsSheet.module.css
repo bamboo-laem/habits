@@ -1,0 +1,6 @@
+.palettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(128px * var(--type)), 1fr)); column-gap: 16px; }
+.palettes button { display: flex; align-items: center; gap: 8px; min-height: var(--tap); color: var(--text-2); font-size: calc(14px * var(--type)); line-height: 1.15; text-align: start; }
+.palettes button[aria-pressed='true'] { color: var(--text); font-weight: 700; }
+.palettes button:active { opacity: 0.6; }
+.name { flex: 1; }
+.mix { width: 100%; margin-top: 12px; }

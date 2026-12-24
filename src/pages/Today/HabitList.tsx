@@ -1,5 +1,5 @@
 import { Check, ChevronDown } from 'lucide-react';
-import { useState, type RefObject } from 'react';
+import { useState, type ReactNode, type RefObject } from 'react';
 import { useCollapsed } from '../../app/useCollapsed';
 import { sectionName } from '../../components/habitText';
 import { byWave } from '../../components/light/lines';
@@ -93,12 +93,16 @@ interface HeadingProps {
 function Heading({ section: { category, done, total }, isFolded, onToggle }: HeadingProps) {
   const name = sectionName(category);
   const label = total === 0 ? `${name}, skipped` : `${name}, ${done} of ${total} done`;
-  const text = <><span className={styles.title}>{name}</span><span className={styles.count}>{total === 0 ? 'Skipped' : `${done}/${total}`}</span></>;
+  const words = (icon: ReactNode) => (
+    <span className={styles.words}>
+      <span className={styles.title}>{name}</span><span className={styles.count}>{total === 0 ? 'Skipped' : `${done}/${total}`}</span>{icon}
+    </span>
+  );
   return (
     <h2 className={styles.heading} data-glide>
       {onToggle
-        ? <button type="button" aria-label={label} aria-expanded={!isFolded} onClick={onToggle}>{text}<ChevronDown size={14} aria-hidden /></button>
-        : <span role="img" aria-label={label}>{text}{total > 0 && <Check size={14} aria-hidden />}</span>}
+        ? <button type="button" aria-label={label} aria-expanded={!isFolded} onClick={onToggle}>{words(<ChevronDown size={14} aria-hidden />)}</button>
+        : <span role="img" aria-label={label}>{words(total > 0 && <Check size={14} aria-hidden />)}</span>}
     </h2>
   );
 }

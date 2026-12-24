@@ -16,7 +16,7 @@ const blazes = new Map<string, string>();
 
 /** One burning line among `count`. */
 export function blaze(palette: Palette, wave: number, count: number): string {
-  const key = `${palette.id} ${wave} ${count}`;
+  const key = `${palette.stops.join()} ${wave} ${count}`;
   const known = blazes.get(key);
   if (known) return known;
   // Each new number of habits changes every width, so old pictures would pile up.
@@ -26,11 +26,15 @@ export function blaze(palette: Palette, wave: number, count: number): string {
   return image;
 }
 
+const MOST_SUNS = 20;
 const suns = new Map<string, string>();
 
 /** The unbroken palette. */
 export function sunlight(palette: Palette): string {
-  const image = suns.get(palette.id) ?? toImage(paintSunlight(palette));
-  suns.set(palette.id, image);
+  const key = palette.stops.join();
+  const image = suns.get(key) ?? toImage(paintSunlight(palette));
+  // Someone who mixes their own colors goes through many.
+  if (suns.size >= MOST_SUNS) suns.clear();
+  suns.set(key, image);
   return image;
 }

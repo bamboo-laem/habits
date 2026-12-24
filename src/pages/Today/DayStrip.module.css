@@ -6,7 +6,7 @@
 .weeks { position: relative; height: 100%; }
 /* One swipe is one week, however quick. The calendar is for going far. */
 .week { position: absolute; top: 0; display: grid; grid-template-columns: repeat(7, 1fr); scroll-snap-align: start; scroll-snap-stop: always; }
-.strip button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 48px; color: var(--text-2); font-size: 13px; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.strip button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 48px; color: var(--text-2); font-size: min(calc(13px * var(--type)), 14px); line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (max-width: 340px) { .strip { margin-inline: -14px; } .strip button { font-size: 12px; letter-spacing: -0.02em; } }
 .strip button[aria-pressed='true'] { color: var(--text); font-weight: 700; }
 

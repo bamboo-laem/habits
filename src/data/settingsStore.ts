@@ -9,6 +9,8 @@ export interface PendingCode {
   askedAt: number;
 }
 
+export type TextSize = 'small' | 'medium' | 'large';
+
 export interface Settings {
   weekStart: WeekStart;
   /** ISO time of the last export, or null if there has not been one. */
@@ -17,13 +19,16 @@ export interface Settings {
   known: KnownHabits | null;
   /** The id of a palette. One that this version does not know shows as the spectrum. */
   palette: string;
+  /** The stops of the user's own palette, or null until there is one. */
+  ownColors: string[] | null;
+  textSize: TextSize;
   /** The keys of the sections that are folded on Today. */
   collapsed: string[];
   pendingCode: PendingCode | null;
 }
 
 const KEY = 'habit-tracker.settings';
-const DEFAULTS: Settings = { weekStart: 1, lastBackup: null, known: null, palette: 'spectrum', collapsed: [], pendingCode: null };
+const DEFAULTS: Settings = { weekStart: 1, lastBackup: null, known: null, palette: 'spectrum', ownColors: null, textSize: 'small', collapsed: [], pendingCode: null };
 
 function load(): Settings {
   try {

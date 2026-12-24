@@ -6,4 +6,4 @@
 .name svg { color: var(--text-2); opacity: 0.8; }
 /* Fits beside a one-line name in the height of a row without a cue. */
 .cued { flex: 1; display: grid; }
-.cue { margin-right: 8px; overflow: hidden; color: var(--text-2); font-size: 13px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.cue { margin-right: 8px; overflow: hidden; color: var(--text-2); font-size: calc(13px * var(--type)); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }

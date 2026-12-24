@@ -12,6 +12,7 @@ import { addDays, formatDate, type LocalDate } from '../../domain/localDate';
 import { habitStats, weekdayCounts, type HabitStats } from '../../domain/stats';
 import { doneInLast30 } from '../../domain/status';
 import { AmountSheet } from '../AmountSheet';
+import { ConfirmSheet } from '../ConfirmSheet';
 import { Failed } from '../Failed';
 import { formatNumber, plural, scheduleText } from '../habitText';
 import { Segmented } from '../Segmented';
@@ -111,7 +112,7 @@ function History({ habit, shownDay }: { habit: Habit; shownDay: LocalDate | unde
           )}
         </>
       )}
-      <Actions habit={habit} />
+      <Actions habit={habit} loggedDays={log && [...log.values()].filter((entry) => !isSkipped(entry)).length} />
       {amountDay && <AmountSheet habit={habit} date={amountDay} entry={log?.get(amountDay)} light={waveColor(palette, habit.wave)} onClose={() => setAmountDay(null)} />}
     </div>
   );
@@ -148,13 +149,14 @@ function numbers(habit: Habit, stats: HabitStats, last30: number): [label: strin
   ];
 }
 
-function Actions({ habit }: { habit: Habit }) {
+/** `loggedDays` is undefined while the history loads. */
+function Actions({ habit, loggedDays }: { habit: Habit; loggedDays: number | undefined }) {
   const { service, run } = useApp();
   const toast = useToast();
   const close = useCloseSheet();
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [failed, setFailed] = useState(false);
-  // A long history takes a while to copy. A second deletion in that time would leave an Undo that brings back nothing.
   const [busy, setBusy] = useState(false);
   const { archived } = habit;
 
@@ -162,16 +164,18 @@ function Actions({ habit }: { habit: Habit }) {
     setBusy(true);
     const saved = await run(work);
     setBusy(false);
-    setFailed(!saved);
-    if (!saved) return;
-    close();
-    toast(done, () => void run(undo()));
+    if (saved) {
+      close();
+      toast(done, () => void run(undo()));
+    }
+    return saved;
   }
-  const setArchived = (value: boolean) => service.setArchived(habit, value);
+  const archive = (value: boolean) =>
+    change(service.setArchived(habit, value), value ? `${habit.name} archived` : `${habit.name} is back`, () => service.setArchived(habit, archived));
 
   function remove() {
     const removing = service.delete(habit);
-    void change(removing, `${habit.name} deleted`, async () => service.undoDelete(await removing));
+    return change(removing, `${habit.name} deleted`, async () => service.undoDelete(await removing));
   }
 
   return (
@@ -179,13 +183,20 @@ function Actions({ habit }: { habit: Habit }) {
       <div className={styles.actions}>
         <button type="button" className="button" disabled={busy} onClick={() => setEditing(true)}><Pencil size={16} aria-hidden />Edit</button>
         <button type="button" className="button" disabled={busy}
-          onClick={() => void change(setArchived(!archived), archived ? `${habit.name} is back` : `${habit.name} archived`, () => setArchived(archived))}>
+          onClick={() => void archive(!archived).then((saved) => setFailed(!saved))}>
           {archived ? <><ArchiveRestore size={16} aria-hidden />Restore</> : <><Archive size={16} aria-hidden />Archive</>}
         </button>
-        <button type="button" className="button danger" disabled={busy} onClick={remove}><Trash2 size={16} aria-hidden />Delete</button>
+        <button type="button" className="button danger" disabled={busy} onClick={() => setDeleting(true)}><Trash2 size={16} aria-hidden />Delete</button>
       </div>
       {failed && <Failed />}
       {editing && <EditHabitSheet habit={habit} onClose={() => setEditing(false)} />}
+      {deleting && (
+        <ConfirmSheet title={`Delete ${habit.name}?`} action="Delete" danger onConfirm={remove} onClose={() => setDeleting(false)}
+          instead={archived ? undefined : { action: 'Archive instead', onConfirm: () => archive(true) }}>
+          This deletes the habit and {loggedDays ? `its ${plural(loggedDays, 'logged day')}` : 'its history'}.
+          {!archived && ' To stop for now and keep its history, archive it instead.'}
+        </ConfirmSheet>
+      )}
     </>
   );
 }

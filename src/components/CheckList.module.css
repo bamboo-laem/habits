@@ -1,0 +1,7 @@
+.list li + li { border-top: 1px solid var(--line); }
+.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--tap); text-align: start; }
+.row > svg { color: var(--text-2); }
+.row span { flex: 1; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+.row i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--text-2); border-radius: 50%; }
+.row[aria-checked='true'] i { border-color: var(--text); background: var(--text); color: var(--bg); }
+.row:active { opacity: 0.6; }

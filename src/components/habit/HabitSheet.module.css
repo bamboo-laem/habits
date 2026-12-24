@@ -8,9 +8,9 @@
 .undo button { min-width: var(--tap); height: var(--tap); color: var(--text); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; margin: 14px 0 18px; }
 .stats div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
-.stats dt { color: var(--text-2); font-size: 13px; }
-.stats dd { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stats dt { color: var(--text-2); font-size: calc(13px * var(--type)); }
+.stats dd { font-size: calc(16px * var(--type)); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .section { margin-top: 18px; }
-.section h2 { margin-bottom: 8px; font-size: 16px; }
+.section h2 { margin-bottom: 8px; font-size: calc(16px * var(--type)); }
 .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 20px; }
-.actions button { padding: 0 4px; font-size: 14px; }
+.actions button { padding: 0 4px; font-size: calc(14px * var(--type)); }

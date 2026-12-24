@@ -1,0 +1,2 @@
+.strip { flex: none; display: flex; width: 44px; height: 18px; border-radius: 4px; overflow: clip; }
+.strip i { flex: 1; }

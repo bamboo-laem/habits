@@ -4,10 +4,12 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { SheetsProvider, useSheets } from '../components/Sheets';
 import { InstallStep } from '../components/start/InstallStep';
 import { MissingData } from '../components/start/MissingData';
+import { Opening } from '../components/start/Opening';
 import { Welcome } from '../components/start/Welcome';
 import { TabBar } from '../components/TabBar';
 import { shouldInstallFirst } from './device';
-import { LogsProvider } from './LogsContext';
+import { useCategories } from './AppContext';
+import { LogsProvider, useRecentLogs } from './LogsContext';
 import styles from './Shell.module.css';
 import { useDataState } from './useSafety';
 
@@ -22,10 +24,19 @@ export function Shell(tabs: Props) {
     <LogsProvider>
       <SheetsProvider>
         <Screens {...tabs} />
+        <Start />
         <UpdatePrompt />
       </SheetsProvider>
     </LogsProvider>
   );
+}
+
+/** Over the first screen until there is something on it. */
+function Start() {
+  const data = useDataState();
+  const logs = useRecentLogs();
+  const categories = useCategories();
+  return <Opening isReady={!!data && !!logs && !!categories} />;
 }
 
 function Screens({ today, progress }: Props) {
