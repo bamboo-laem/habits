@@ -3,7 +3,7 @@ import { createContext, use, useCallback, useId, useLayoutEffect, useRef, type R
 import styles from './Sheet.module.css';
 import { prefersCalm } from './prefersCalm';
 import { useDragToClose } from './useDragToClose';
-import { useVisibleViewport } from './useVisibleViewport';
+import { useKeyboard } from './useKeyboard';
 
 const CloseContext = createContext<() => void>(() => {});
 
@@ -20,16 +20,26 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
 
-  useVisibleViewport(dialog);
+  useKeyboard(dialog, panel);
 
   // A layout effect, because focus only returns to the opener if the dialog closes while still in the page.
   useLayoutEffect(() => {
     const element = dialog.current!;
     element.showModal();
     heading.current!.focus({ preventScroll: true });
-    scrim.current!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
-    panel.current!.animate([awayFrame(), {}], { duration: prefersCalm() ? 120 : 320, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' });
-    return () => element.close();
+    const opening = [
+      scrim.current!.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240 }),
+      panel.current!.animate([awayFrame(), {}], { duration: prefersCalm() ? 120 : 380, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }),
+    ];
+    // Moves only once the whole sheet has been drawn, or its first frames are skipped and parts arrive late.
+    opening.forEach((animation) => animation.pause());
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => opening.forEach((animation) => { if (animation.playState === 'paused') animation.play(); }));
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      element.close();
+    };
   }, []);
 
   const close = useCallback(() => {
