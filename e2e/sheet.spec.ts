@@ -39,7 +39,11 @@ const places = (page: Page) => page.getByRole('dialog').last().evaluate((dialog)
   const button = dialog.querySelector('.pinned .button')!.getBoundingClientRect();
   return [panel.top, panel.bottom, button.top].map(Math.round);
 });
-const settled = (page: Page) => page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
+/** Open, and no longer moving. The sheet is all but invisible until its animation begins. */
+const settled = (page: Page) => expect.poll(() => page.evaluate(() => {
+  const panel = document.querySelector<HTMLElement>('dialog > div:last-of-type');
+  return !!panel && panel.style.opacity === '' && document.getAnimations().every((animation) => animation.playState === 'finished');
+})).toBe(true);
 
 test('the keyboard covers the end of the sheet, and nothing moves', async ({ page }) => {
   await page.addInitScript(fakeKeyboard);
@@ -47,7 +51,6 @@ test('the keyboard covers the end of the sheet, and nothing moves', async ({ pag
   const behind = page.getByRole('button', { name: 'Add your first habit', includeHidden: true });
   await behind.click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await page.waitForTimeout(100);
   await settled(page);
   const before = await places(page);
   const page0 = (await behind.boundingBox())!.y;
@@ -72,7 +75,6 @@ test('no choice in a form moves the sheet, its button, or what comes after the d
   await page.goto('./');
   await page.getByRole('button', { name: 'Add your first habit' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await page.waitForTimeout(100);
   await settled(page);
   const before = await places(page);
   const after = page.getByRole('button', { name: 'Count an amount' });
