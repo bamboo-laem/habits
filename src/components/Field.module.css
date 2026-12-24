@@ -1,4 +1,8 @@
-.label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
+/* On its own a label is a header. In a group, FieldGroup.module.css makes it quieter than the header above it. */
+.label {
+  display: block; margin-bottom: var(--label-gap, 8px); color: var(--label-color, inherit);
+  font-size: var(--label-size, 16px); font-weight: var(--label-weight, 700); line-height: 1.25;
+}
 .input {
   width: 100%; height: var(--tap); padding: 0 12px; border: 1px solid transparent; border-radius: 10px;
   background: var(--surface-2); font-size: 16px; scroll-margin: 28px 0 12px;

@@ -20,7 +20,7 @@ interface Props {
 
 /** Saves every change as it is made, so closing the sheet in any way keeps the amount. */
 export function AmountSheet({ habit, onClose, ...rest }: Props) {
-  return <Sheet title={habit.name} onClose={onClose}><AmountForm habit={habit} {...rest} /></Sheet>;
+  return <Sheet title={habit.name} onClose={onClose} short><AmountForm habit={habit} {...rest} /></Sheet>;
 }
 
 function AmountForm({ habit, date, entry, light }: Omit<Props, 'onClose'>) {

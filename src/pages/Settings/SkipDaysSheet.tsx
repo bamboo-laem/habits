@@ -6,6 +6,8 @@ import { useToday } from '../../app/useToday';
 import type { SkippedDays } from '../../application/habitService';
 import { Failed } from '../../components/Failed';
 import { Field } from '../../components/Field';
+import fieldStyles from '../../components/Field.module.css';
+import { FieldGroup } from '../../components/FieldGroup';
 import { plural } from '../../components/habitText';
 import { Sheet, useCloseSheet } from '../../components/Sheet';
 import { useToast } from '../../components/Toast';
@@ -58,7 +60,7 @@ function SkipDays({ habits }: { habits: Habit[] }) {
 
   return (
     <form ref={form} className="pinned-form" noValidate onSubmit={(e) => { e.preventDefault(); void save('skipDays'); }}>
-      <label className={styles.label} htmlFor={selectId}>Which habits?</label>
+      <label className={fieldStyles.label} htmlFor={selectId}>Which habits?</label>
       <div className={styles.select}>
         <select id={selectId} value={chosen} onChange={(e) => setChosen(e.target.value)}>
           <option value={ALL}>All habits</option>
@@ -67,9 +69,11 @@ function SkipDays({ habits }: { habits: Habit[] }) {
         <ChevronDown size={18} aria-hidden />
       </div>
       <div className={styles.dates}>
-        <Field label="First day" type="date" value={from} error={problem?.field === 'first' ? problem.text : undefined}
-          onChange={(value) => { setFrom(value); if (to < value) setTo(value); }} />
-        <Field label="Last day" type="date" value={to} error={problem?.field === 'last' ? problem.text : undefined} onChange={setTo} />
+        <FieldGroup title="Which days?" columns={2}>
+          <Field label="First day" type="date" value={from} error={problem?.field === 'first' ? problem.text : undefined}
+            onChange={(value) => { setFrom(value); if (to < value) setTo(value); }} />
+          <Field label="Last day" type="date" value={to} error={problem?.field === 'last' ? problem.text : undefined} onChange={setTo} />
+        </FieldGroup>
       </div>
       <p className={styles.text}>Skipped days do not count as missed. What you already logged on them stays, and you can still log a skipped day.</p>
       <button type="button" className={styles.back} disabled={busy} onClick={() => void save('unskipDays')}>Take back the skips on these days</button>

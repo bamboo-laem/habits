@@ -8,17 +8,22 @@ const TAP_DISTANCE = 10;
 /** Longer than any phone takes to scroll the last part of a sheet. */
 const SCROLL_MS = 400;
 
+/** What stays free above a short sheet that the keyboard pushed up. */
+const FREE_ABOVE = 40;
+
 /**
  * Lets a sheet scroll what the keyboard covers into view. The sheet itself stays where it is: anything that moved
  * along with the keyboard would be early or late, and show a gap between the two.
  * The iPhone keyboard covers the page without resizing it, so CSS alone cannot tell.
  */
-export function useKeyboard(layer: RefObject<HTMLElement | null>, body: RefObject<HTMLElement | null>) {
+export function useKeyboard(layer: RefObject<HTMLElement | null>, panel: RefObject<HTMLElement | null>, body: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
     const element = layer.current!;
+    const sheet = panel.current!;
     const scroller = body.current!;
+    const isShort = 'short' in sheet.dataset;
     const behavior = () => (prefersCalm() ? 'instant' : 'smooth');
     let covered = 0;
     let giveBack = 0;
@@ -27,12 +32,20 @@ export function useKeyboard(layer: RefObject<HTMLElement | null>, body: RefObjec
     // Stays in view if Safari pushes the page up. A page that is zoomed in moves for another reason.
     const follow = () => element.style.setProperty('top', viewport.scale > 1.01 ? '' : `${viewport.offsetTop}px`);
     const makeRoom = () => scroller.style.setProperty('--keyboard', `${covered}px`);
+    /** Moves a short sheet as one finished picture. Only on a very low screen does the rest have to scroll. */
+    const lift = () => {
+      scroller.style.setProperty('--keyboard', '0px');
+      const up = Math.min(covered, Math.max(0, sheet.offsetTop - FREE_ABOVE));
+      sheet.style.setProperty('--lift', `${up}px`);
+      scroller.style.setProperty('--keyboard', `${covered - up}px`);
+    };
 
     const resize = () => {
       follow();
       const now = viewport.scale > 1.01 ? 0 : Math.max(0, Math.round(element.offsetHeight - viewport.height));
       const less = covered - now;
       covered = now;
+      if (isShort) return lift();
       clearTimeout(giveBack);
       if (less > 0) {
         // Taking the room away at once would make the content jump, so it scrolls out of there first.
@@ -61,7 +74,7 @@ export function useKeyboard(layer: RefObject<HTMLElement | null>, body: RefObjec
       viewport.removeEventListener('scroll', follow);
       stopHolding();
     };
-  }, [layer, body]);
+  }, [layer, panel, body]);
 }
 
 /**

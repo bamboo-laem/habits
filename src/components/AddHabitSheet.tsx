@@ -7,6 +7,7 @@ import { CategoryField, useCategoryChoice } from './CategoryField';
 import { CueField } from './CueField';
 import { Failed } from './Failed';
 import { Field } from './Field';
+import groupStyles from './FieldGroup.module.css';
 import { FrequencyField } from './FrequencyField';
 import { HabitIcon } from './HabitIcon';
 import { parseNumber } from './parseNumber';
@@ -98,20 +99,20 @@ function AddHabitForm({ ideas, onAdd }: Omit<Props, 'onClose'>) {
         </div>
       )}
       <FrequencyField schedule={fields.schedule} error={errors.schedule} onChange={(schedule) => set({ schedule })} />
-      <button type="button" className={styles.disclose} aria-expanded={fields.counting} aria-controls={amountId}
+      <button type="button" className={`${groupStyles.title} ${styles.disclose}`} aria-expanded={fields.counting} aria-controls={amountId}
         onClick={() => set({ counting: !fields.counting })}>
         Count an amount<ChevronDown size={18} aria-hidden />
       </button>
-      <div id={amountId} className={styles.pair} hidden={!fields.counting}>
+      <div id={amountId} className={`${groupStyles.fields} ${styles.pair}`} hidden={!fields.counting}>
         <Field label="Goal for a day" value={fields.target} error={errors.target} placeholder="20" inputMode="decimal" maxLength={12}
           onChange={(target) => set({ target })} />
         <Field label="Of what?" value={fields.unit} error={errors.unit} placeholder="pages" autoCapitalize="none" maxLength={12}
           onChange={(unit) => set({ unit })} />
       </div>
-      <button type="button" className={`${styles.disclose} ${styles.next}`} aria-expanded={showMore} aria-controls={moreId} onClick={() => setShowMore(!showMore)}>
+      <button type="button" className={`${groupStyles.title} ${styles.disclose} ${styles.next}`} aria-expanded={showMore} aria-controls={moreId} onClick={() => setShowMore(!showMore)}>
         Cue and category<ChevronDown size={18} aria-hidden />
       </button>
-      <div id={moreId} className={styles.more} hidden={!showMore}>
+      <div id={moreId} className={groupStyles.fields} hidden={!showMore}>
         <CueField value={fields.cue} error={errors.cue} onChange={(cue) => set({ cue })} />
         <CategoryField choice={category} showError={submitted} />
       </div>

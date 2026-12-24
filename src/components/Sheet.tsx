@@ -32,12 +32,12 @@ function appear(scrim: HTMLElement, panel: HTMLElement) {
   ], calm ? 120 : SHEET_IN_MS);
 }
 
-const awayFrame = () => (prefersCalm() ? { opacity: 0 } : { transform: 'translateY(100%)' });
+const awayFrame = () => (prefersCalm() ? { opacity: 0 } : { transform: 'translateY(100%)', translate: 'none' });
 
 interface Props {
   title: string;
   onClose: () => void;
-  /** Only as tall as its content, which must keep its height and hold no text field. */
+  /** Only as tall as its content, which must keep its height. The whole sheet moves above the keyboard, at the same height. */
   short?: boolean;
   children: ReactNode;
 }
@@ -45,6 +45,7 @@ interface Props {
 /**
  * Render it only while it should be open. It calls onClose once it has slid away.
  * Its height is fixed, so nothing in it moves the sheet: what does not fit scrolls, and the keyboard covers its end.
+ * A short one would be covered whole, so it moves up instead.
  */
 export function Sheet({ title, onClose, short = false, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -54,7 +55,7 @@ export function Sheet({ title, onClose, short = false, children }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
 
-  useKeyboard(dialog, body);
+  useKeyboard(dialog, panel, body);
 
   const closed = useRef(onClose);
   useLayoutEffect(() => { closed.current = onClose; });

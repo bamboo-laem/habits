@@ -26,7 +26,19 @@ test('a second tap on Delete does not spoil the Undo', async ({ page }) => {
   await expect(lamp(page, 'Habit 1')).toContainText('40 days in a row');
 });
 
+test('with a server in the build, nothing is sent before someone sets the backup up', async ({ page }) => {
+  const server = process.env.VITE_BACKUP_URL ?? '';
+  test.skip(!server, 'this build has no server');
+  const sent: string[] = [];
+  page.on('request', (request) => { if (request.url().startsWith(server)) sent.push(request.url()); });
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: 'Set up email backup' }).click();
+  await expect(page.getByLabel('Your email')).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
 test('without a server in the build, nothing offers an email backup', async ({ page }) => {
+  test.skip(!!process.env.VITE_BACKUP_URL, 'this build has a server');
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Add your first habit' })).toBeVisible();
   await expect(page.getByText(/email/i)).toHaveCount(0);

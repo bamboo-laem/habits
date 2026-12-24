@@ -4,7 +4,7 @@ import { useApp } from '../../app/AppContext';
 import { useOnline } from '../../app/useOnline';
 import { ConfirmSheet } from '../../components/ConfirmSheet';
 import { DeleteOnlineSheet } from '../../components/online/DeleteOnlineSheet';
-import { onlineText } from '../../components/online/onlineText';
+import { onlineText, TRIAL_NOTE } from '../../components/online/onlineText';
 import { useSheets } from '../../components/Sheets';
 import styles from './SettingsPage.module.css';
 
@@ -21,7 +21,7 @@ export function EmailBackup() {
       <h2>Email backup</h2>
       {status.is === 'off' ? (
         <>
-          <p className="muted">Keeps a copy of your habits online by itself. If you lose this phone, sign in with your email and they come back.</p>
+          <p className="muted">Keeps a copy of your habits online by itself. If you lose this phone, sign in with your email and they come back. {TRIAL_NOTE}</p>
           <div className={styles.actions}>
             <button type="button" className="button primary" onClick={openSignIn}><Mail size={16} aria-hidden />Set up email backup</button>
           </div>

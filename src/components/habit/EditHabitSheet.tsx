@@ -5,6 +5,7 @@ import { CategoryField, useCategoryChoice } from '../CategoryField';
 import { CueField } from '../CueField';
 import { Failed } from '../Failed';
 import { Field } from '../Field';
+import { FieldGroup } from '../FieldGroup';
 import { FrequencyField } from '../FrequencyField';
 import { HabitIcon } from '../HabitIcon';
 import { HABIT_ICONS } from '../habitIcons';
@@ -68,18 +69,20 @@ function EditForm({ habit: current }: { habit: Habit }) {
       </div>
       <WaveField wave={draft.wave} others={others} onChange={(wave) => set({ wave })} />
       {kind === 'amount' && (
-        <div className={styles.amount}>
+        <FieldGroup title="Amount" columns={3}>
           <Field label="Goal" value={target} error={errors.target} inputMode="decimal" maxLength={12} onChange={setTarget} />
           <Field label="Of what?" value={draft.unit} error={errors.unit} autoCapitalize="none" maxLength={12} onChange={(unit) => set({ unit })} />
           <Field label="A tap adds" value={step} error={errors.step} inputMode="decimal" maxLength={12} onChange={setStep} />
-        </div>
+        </FieldGroup>
       )}
       <div>
         <FrequencyField schedule={draft.schedule} error={errors.schedule} onChange={(next) => set({ schedule: next })} />
         {draft.schedule !== schedule && <p className={`muted ${styles.note}`}>Streaks are counted again by the new rule. Your history stays.</p>}
       </div>
-      <CueField value={draft.cue} error={errors.cue} onChange={(cue) => set({ cue })} />
-      <CategoryField choice={category} showError={submitted} />
+      <FieldGroup title="Cue and category">
+        <CueField value={draft.cue} error={errors.cue} onChange={(cue) => set({ cue })} />
+        <CategoryField choice={category} showError={submitted} />
+      </FieldGroup>
       <div className="pinned">
         {failed && <Failed />}
         <button className="button primary" disabled={busy}>Save</button>

@@ -7,6 +7,7 @@ import { Field } from '../Field';
 import { Sheet, useCloseSheet } from '../Sheet';
 import { useToast } from '../Toast';
 import { CodeForm } from './CodeForm';
+import { TRIAL_NOTE } from './onlineText';
 import { reasonOf } from './reasonOf';
 import styles from './Online.module.css';
 
@@ -71,6 +72,7 @@ function EmailForm({ email, onChange, onSend }: { email: string; onChange: (emai
       <Field label="Your email" value={email} error={error} maxLength={254} type="email" inputMode="email" autoComplete="email" autoCapitalize="none"
         onChange={(value) => { onChange(value); setError(undefined); }} />
       <ul className={styles.facts}>
+        <li>{TRIAL_NOTE}</li>
         <li>You only get an email when you sign in, or when something about your backup changes.</li>
         <li>Used this before? Type the same email, and your habits come back. What is on this phone is kept too.</li>
         <li>The person who runs this app could read the copy.</li>

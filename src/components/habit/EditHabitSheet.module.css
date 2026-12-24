@@ -1,9 +1,8 @@
 .form { gap: 14px; }
 .main { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.icon { display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-top: 24px; border-radius: 10px; background: var(--surface-2); }
+.icon { display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-top: 28px; border-radius: 10px; background: var(--surface-2); }
 .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tap), 1fr)); margin: -6px -6px 0; }
 .icons button { position: relative; isolation: isolate; display: grid; place-items: center; height: var(--tap); color: var(--text-2); }
 .icons button[aria-pressed='true'] { color: var(--bg); }
 .icons button[aria-pressed='true']::before { content: ''; position: absolute; z-index: -1; width: 36px; height: 36px; border-radius: 10px; background: var(--text); }
-.amount { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; }
 .note { margin-top: 8px; }

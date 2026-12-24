@@ -49,7 +49,7 @@ test('count an amount, edit the habit, and pick its color', async ({ page }) => 
   await page.getByRole('button', { name: 'Edit' }).click();
   await page.getByLabel('Name').fill('Read a book');
   await page.getByLabel('A tap adds').fill('22,5');
-  const color = page.getByLabel('Drag its line to change color and place');
+  const color = page.getByLabel('Drag its line to change both');
   await color.fill('0.9');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { name: 'Read a book' })).toBeVisible();

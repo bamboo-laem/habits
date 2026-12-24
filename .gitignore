@@ -4,3 +4,7 @@ dev-dist
 test-results
 playwright-report
 *.local
+.env
+.env.*
+.dev.vars*
+/server/

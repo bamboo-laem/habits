@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { addIdea, expect, test } from './app';
+import { madeUpBackup, restore } from './backupFile';
 
 /** Stands in for the iPhone keyboard, which covers the page and only changes the visual viewport. */
 const fakeKeyboard = () => {
@@ -98,6 +99,42 @@ test('a field is found even if the keyboard comes in the same moment', async ({ 
   const field = page.getByLabel('Cue: when');
   await field.evaluate((element) => { element.focus({ preventScroll: true }); window.keyboard(340); });
   await expect.poll(() => field.evaluate((element) => element.getBoundingClientRect().bottom < innerHeight - 340)).toBe(true);
+});
+
+test('a short sheet moves above the keyboard as one piece, with nothing open below it', async ({ page }) => {
+  await page.addInitScript(fakeKeyboard);
+  await restore(page, madeUpBackup(3, 5).json);
+  await page.getByRole('button', { name: 'Open Habit 3' }).click();
+  await settled(page);
+  await page.getByRole('dialog').locator('[data-today]').click();
+  const sheet = page.getByRole('dialog').last();
+  const field = sheet.getByLabel('Amount in pages');
+  await expect(field).toBeVisible();
+  const box = () => sheet.evaluate((dialog) => {
+    const panel = dialog.querySelector(':scope > div:last-of-type')!;
+    const { top, bottom, height } = panel.getBoundingClientRect();
+    const below = getComputedStyle(panel, '::after');
+    return { top, height, solidTo: bottom + parseFloat(below.height), sameColor: below.backgroundColor === getComputedStyle(panel).backgroundColor };
+  });
+  const still = () => page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState === 'finished'));
+  await still();
+  const before = await box();
+  expect(before.height).toBeLessThan(300);
+
+  await field.focus();
+  await page.evaluate(() => window.keyboard(291));
+  await expect.poll(async () => Math.round((await box()).top)).toBe(Math.round(before.top - 291));
+  const lifted = await box();
+  expect(lifted.height).toBe(before.height);
+  expect(lifted.sameColor).toBe(true);
+  expect(lifted.solidTo).toBeGreaterThan(await page.evaluate(() => innerHeight));
+
+  await sheet.getByRole('button', { name: /^Add / }).click();
+  expect((await box()).top).toBe(lifted.top);
+  await page.evaluate(() => window.keyboard(0));
+  await expect.poll(async () => Math.round((await box()).top)).toBe(Math.round(before.top));
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
 });
 
 test('a tap right after a sheet has closed opens the next one', async ({ page }) => {

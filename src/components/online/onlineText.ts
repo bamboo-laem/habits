@@ -2,6 +2,9 @@ import type { OnlineStatus } from '../../application/online/onlineBackup';
 
 const timeOf = (iso: string) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 
+/** Without a domain of its own, the mail service sends only to the owner. Remove this when anyone can get a code. */
+export const TRIAL_NOTE = 'Still being tried out: for now it only works for the person who runs this app.';
+
 export function onlineText(status: Extract<OnlineStatus, { is: 'on' }>): string {
   const last = status.doneAt ? ` Everything was last backed up on ${timeOf(status.doneAt)}.` : '';
   switch (status.sync) {

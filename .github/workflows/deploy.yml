@@ -12,6 +12,9 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      # The address of the online backup. Every app holds it, so it is not a secret. Its keys are only in Cloudflare.
+      VITE_BACKUP_URL: https://habits-backup.habit-tracker-server.workers.dev
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -11,11 +11,9 @@
 .ideas button:active { transform: scale(0.95); }
 .ideas button:focus-visible { outline-offset: -3px; }
 
-.disclose { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--tap); margin-top: 6px; font-size: 14px; font-weight: 500; }
+.disclose { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--tap); margin-top: 6px; }
 .disclose:active { opacity: 0.7; }
 .disclose svg { margin-inline-end: -4px; color: var(--text-2); transition: transform 160ms ease-out; }
 .disclose[aria-expanded='true'] svg { transform: rotate(180deg); }
-.next { margin-top: 0; }
-.more { display: grid; gap: 12px; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
-.pair[hidden] { display: none; }
+.next { margin-top: 4px; }
+.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }

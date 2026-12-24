@@ -1,0 +1,6 @@
+/* The header of a group looks like the label of a single field. */
+.title { font-size: 16px; font-weight: 700; line-height: 1.25; }
+.title:not(button) { margin-bottom: 6px; }
+.fields { --label-size: 13px; --label-weight: 400; --label-color: var(--text-2); --label-gap: 4px; display: grid; gap: 10px; align-items: start; }
+.fields[hidden] { display: none; }
+.fields > * { min-width: 0; }
