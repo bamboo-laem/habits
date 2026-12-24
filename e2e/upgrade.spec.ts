@@ -47,7 +47,7 @@ function countRows([database, store]: readonly [string, string]) {
 }
 
 test('habits saved by version 1 are all there after the update, with a copy from before it', async ({ page }) => {
-  await page.goto('./icon.svg');
+  await page.goto('./app-icon.svg');
   await page.evaluate(saveVersion1, { days: 400 });
   await page.goto('./');
   await expect(page.getByRole('button', { name: 'Open Old 0', exact: true })).toBeVisible();
