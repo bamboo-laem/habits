@@ -1,3 +1,4 @@
+import type { Category } from '../domain/category';
 import type { Habit } from '../domain/habit';
 import { formatDate, localDate, type Weekday } from '../domain/localDate';
 
@@ -5,6 +6,8 @@ const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 export const formatNumber = (value: number) => number.format(value);
 
 export const plural = (count: number, word: string) => `${formatNumber(count)} ${word}${count === 1 ? '' : 's'}`;
+
+export const sectionName = (category: Category | null) => category?.name ?? 'No category';
 
 // 2023-01-01 was a Sunday, which is weekday 0.
 export const weekdayName = (weekday: Weekday, style: 'long' | 'short' | 'narrow') =>

@@ -1,4 +1,5 @@
-import { emission, expose, type Picture, type Rgb } from './film';
+import type { Palette, Rgb } from '../../theme/palettes';
+import { emission, expose, type Picture } from './film';
 
 /** Where a wave sits across a picture, 0 to 1. The margin keeps the outermost lines whole. */
 export const place = (wave: number) => 0.05 + wave * 0.9;
@@ -19,7 +20,7 @@ function across(u: number, core: number) {
 }
 
 /** One burning line among `count`, to be shown twice lineReach wide. */
-export function paintBlaze(palette: readonly Rgb[], wave: number, count: number): Picture {
+export function paintBlaze(palette: Palette, wave: number, count: number): Picture {
   const width = count > 12 ? 61 : 241;
   const color = emission(palette, wave);
   const core = lineCore(count) / lineReach(count);
@@ -33,8 +34,8 @@ const DARK_LINES = Array.from({ length: 64 }, (_, i) => ({
   at: (i * 0.618034) % 1, depth: 0.25 + ((i * 7) % 11) / 16, width: 0.0008 + ((i * 5) % 7) / 4000,
 }));
 
-/** The unbroken spectrum, with fine dark lines like those in real sunlight. */
-export function paintSunlight(palette: readonly Rgb[]): Picture {
+/** The unbroken palette, with fine dark lines like those in real sunlight. */
+export function paintSunlight(palette: Palette): Picture {
   const width = 800;
   return paint(width, 120, (x) => {
     const at = x / (width - 1);

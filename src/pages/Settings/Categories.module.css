@@ -1,0 +1,11 @@
+.section { margin-top: 20px; }
+.section > p { margin: 2px 0 6px; }
+.category { display: flex; align-items: center; margin-right: -12px; }
+.name { flex: 1; display: flex; align-items: center; gap: 3px; min-height: var(--tap); text-align: start; }
+.name > span:first-child { font-weight: 500; overflow-wrap: anywhere; }
+.name > svg { color: var(--text-2); opacity: 0.8; }
+.name > :last-child { flex: none; margin-left: auto; padding-right: 4px; }
+.name:active { opacity: 0.6; }
+.move { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); color: var(--text-2); }
+.add { width: 100%; margin-top: 4px; }
+.form { display: grid; gap: 10px; }

@@ -1,3 +1,10 @@
 .list { margin: 0 calc(-1 * var(--page)); padding: 0 var(--page); overflow-x: clip; }
 .fold { display: flex; align-items: center; gap: 6px; width: 100%; height: var(--tap); color: var(--text-2); font-size: 13px; }
 .fold[aria-expanded='true'] svg { transform: rotate(180deg); }
+
+/* As tall as a finger needs, with the text at the bottom, so that the space also parts the sections. */
+.heading > * { display: flex; align-items: flex-end; gap: 6px; width: 100%; height: var(--tap); padding-bottom: 6px; font-size: 13px; font-weight: 700; line-height: 1.2; text-align: start; }
+.heading svg { margin-bottom: 1px; color: var(--text-2); }
+.heading button[aria-expanded='false'] svg { transform: rotate(-90deg); }
+.title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.count { flex: none; color: var(--text-2); font-weight: 400; font-variant-numeric: tabular-nums; }

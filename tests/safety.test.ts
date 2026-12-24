@@ -13,7 +13,7 @@ const today = d('2026-12-24');
 async function appWithHabit(now?: () => Date) {
   const app = openApp(undefined, now);
   const h = habit({ kind: 'amount', unit: 'pages', target: 20, step: 5 });
-  await app.repo.replaceAll({ habits: [h], entries: [{ habitId: h.id, date: d('2026-12-01'), value: 20, target: 20 }] });
+  await app.repo.replaceAll({ habits: [h], entries: [{ habitId: h.id, date: d('2026-12-01'), value: 20, target: 20 }], categories: [] });
   return { ...app, h };
 }
 
@@ -21,7 +21,7 @@ describe('safety copies', () => {
   test('a restore can be undone by restoring the copy made before it', async () => {
     const { repo, safety } = await appWithHabit();
     const before = await repo.readAll();
-    const other = { habits: [habit({ id: 'other' })], entries: [] };
+    const other = { habits: [habit({ id: 'other' })], entries: [], categories: [] };
     await safety.restore(other);
     expect(await repo.readAll()).toEqual(other);
     await safety.restoreCopy((await safety.listCopies())[0]!.id);
@@ -50,16 +50,17 @@ describe('safety copies', () => {
   test('the daily copy, made in pieces, holds the same as one made at once', async () => {
     const { repo, safety, copies, h } = await appWithHabit();
     const entries = Array.from({ length: 4500 }, (_, i) => ({ habitId: h.id, date: addDays(today, -i), value: 20, target: 20 })).reverse();
-    await repo.replaceAll({ habits: [h], entries });
+    const categories = [{ id: 'c1', name: 'Morning', order: 0 }];
+    await repo.replaceAll({ habits: [h], entries, categories });
     await safety.copyOnceADay();
     const [copy] = await safety.listCopies();
     expect(copy).toMatchObject({ reason: 'daily', habits: 1, entries: 4500 });
-    expect(readBackup(await copies.readText(copy!.id))).toEqual({ habits: [h], entries });
+    expect(readBackup(await copies.readText(copy!.id))).toEqual({ habits: [h], entries, categories });
   });
   test('nothing is copied when there are no habits', async () => {
     const { safety, repo } = await appWithHabit();
     await safety.copyNow('daily');
-    await repo.replaceAll({ habits: [], entries: [] });
+    await repo.replaceAll({ habits: [], entries: [], categories: [] });
     await safety.copyNow('restore');
     expect(await safety.listCopies()).toHaveLength(1);
   });
@@ -95,7 +96,7 @@ test('a restore that fails midway leaves the old data as it was', async () => {
   const { repo, safety } = await appWithHabit();
   const before = await repo.readAll();
   const entry = { habitId: 'new', date: today, value: 1, target: 1 };
-  await expect(safety.restore({ habits: [habit({ id: 'new' })], entries: [entry, entry] })).rejects.toThrow();
+  await expect(safety.restore({ habits: [habit({ id: 'new' })], entries: [entry, entry], categories: [] })).rejects.toThrow();
   expect(await repo.readAll()).toEqual(before);
 });
 test('a restore that does not keep everything is taken back', async () => {
@@ -103,7 +104,7 @@ test('a restore that does not keep everything is taken back', async () => {
   const before = await repo.readAll();
   const { entries } = db as unknown as { entries: Dexie.Table };
   vi.spyOn(entries, 'bulkAdd').mockResolvedValueOnce(0);
-  const next = { habits: [habit({ id: 'new' })], entries: [{ habitId: 'new', date: today, value: 1, target: 1 }] };
+  const next = { habits: [habit({ id: 'new' })], entries: [{ habitId: 'new', date: today, value: 1, target: 1 }], categories: [] };
   await expect(repo.replaceAll(next)).rejects.toThrow('nothing was replaced');
   expect(await repo.readAll()).toEqual(before);
 });

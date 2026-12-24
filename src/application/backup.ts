@@ -1,8 +1,10 @@
 import { z } from 'zod';
-import { HABIT_DISPLAYS, type Habit } from '../domain/habit';
+import type { Category } from '../domain/category';
+import { HABIT_DISPLAYS, type Entry, type Habit } from '../domain/habit';
 import { isLocalDate, type Weekday } from '../domain/localDate';
 import type { Snapshot } from './ports';
 import { COLORS_V1, habitsFromVersion1, type HabitV1 } from './version1';
+import { habitsFromVersion2, type HabitV2 } from './version2';
 import { BACKUP_VERSION } from './writeBackup';
 
 const date = z.string().refine(isLocalDate);
@@ -27,16 +29,34 @@ const shared = {
   order: z.number(),
   archived: z.boolean(),
 };
-const habit = z.object({ ...shared, wave: z.number().min(0).max(1) }) satisfies z.ZodType<Habit>;
+const habitV2 = z.object({ ...shared, wave: z.number().min(0).max(1) }) satisfies z.ZodType<HabitV2>;
+const habit = habitV2.extend({ categoryId: z.string().nullable(), cue: z.string() }) satisfies z.ZodType<Habit>;
 const habitV1 = z.object({ ...shared, color: z.enum(COLORS_V1) }) satisfies z.ZodType<HabitV1>;
 
-const entry = z.object({ habitId: z.string(), date, value: positive, target: positive });
+const category = z.object({ id: z.string().min(1), name: z.string().min(1), order: z.number() }) satisfies z.ZodType<Category>;
 
-const file = { app: z.literal('habit-tracker'), exportedAt: z.string(), entries: z.array(entry) };
+const logged = z.object({ habitId: z.string(), date, value: positive, target: positive });
+const entry = z.union([
+  logged.extend({ skipped: z.undefined().optional() }),
+  logged.extend({ value: z.literal(0), skipped: z.literal(true) }),
+]) satisfies z.ZodType<Entry>;
+
+const file = { app: z.literal('habit-tracker'), exportedAt: z.string() };
 const backup = z.discriminatedUnion('version', [
-  z.object({ ...file, version: z.literal(1), habits: z.array(habitV1) }),
-  z.object({ ...file, version: z.literal(BACKUP_VERSION), habits: z.array(habit) }),
+  z.object({ ...file, version: z.literal(1), habits: z.array(habitV1), entries: z.array(logged) }),
+  z.object({ ...file, version: z.literal(2), habits: z.array(habitV2), entries: z.array(logged) }),
+  z.object({ ...file, version: z.literal(BACKUP_VERSION), habits: z.array(habit), entries: z.array(entry), categories: z.array(category) }),
 ]);
+
+type BackupFile = z.infer<typeof backup>;
+
+function toSnapshot(data: BackupFile): Snapshot {
+  if (data.version === BACKUP_VERSION) return { habits: data.habits, entries: data.entries, categories: data.categories };
+  const habits = data.version === 1 ? habitsFromVersion1(data.habits) : data.habits;
+  return { habits: habitsFromVersion2(habits), entries: data.entries, categories: [] };
+}
+
+const hasRepeats = (keys: string[]) => new Set(keys).size !== keys.length;
 
 /** Throws an error with a message fit to show the user. Nothing is saved here. */
 export function readBackup(text: string): Snapshot {
@@ -51,12 +71,11 @@ export function readBackup(text: string): Snapshot {
     const where = result.error.issues[0]?.path.join('.');
     throw new Error(where ? `That backup is damaged or not from this app (problem at “${where}”).` : 'That file is not a habit backup.');
   }
-  const { data } = result;
-  const { entries } = data;
-  const habits = data.version === 1 ? habitsFromVersion1(data.habits) : data.habits;
+  const snapshot = toSnapshot(result.data);
+  const { habits, entries, categories } = snapshot;
   const ids = new Set(habits.map((h) => h.id));
-  const days = new Set(entries.map((e) => `${e.date} ${e.habitId}`));
-  if (ids.size !== habits.length || days.size !== entries.length || entries.some((e) => !ids.has(e.habitId)))
+  if (hasRepeats(habits.map((h) => h.id)) || hasRepeats(entries.map((e) => `${e.date} ${e.habitId}`)) || entries.some((e) => !ids.has(e.habitId)))
     throw new Error('That backup is damaged: its history does not match its habits.');
-  return { habits, entries };
+  if (hasRepeats(categories.map((c) => c.id))) throw new Error('That backup is damaged: it has a category twice.');
+  return snapshot;
 }

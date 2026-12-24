@@ -1,0 +1,4 @@
+.select { position: relative; }
+.select select { padding-right: 36px; -webkit-appearance: none; appearance: none; text-overflow: ellipsis; }
+.select svg { position: absolute; top: 13px; right: 12px; color: var(--text-2); pointer-events: none; }
+.name { margin-top: 10px; }

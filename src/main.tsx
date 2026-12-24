@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom';
 import { AppProvider } from './app/AppContext';
 import { ErrorScreen, RouteError } from './app/ErrorScreen';
 import { Shell } from './app/Shell';
+import { CategoryService } from './application/categoryService';
 import { HabitService } from './application/habitService';
 import { SafetyService } from './application/safetyService';
 import { ToastProvider } from './components/Toast';
@@ -20,7 +21,9 @@ import './theme/base.css';
 const copies = new DexieSafetyCopies();
 const repository = new DexieHabitRepository(copies);
 const safety = new SafetyService(repository, copies);
-const service = new HabitService(repository, safety, () => crypto.randomUUID());
+const newId = () => crypto.randomUUID();
+const service = new HabitService(repository, safety, newId);
+const categoryService = new CategoryService(repository, newId);
 
 // Asks the browser not to clear habits when the device runs low on space.
 void navigator.storage?.persist?.();
@@ -47,7 +50,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorScreen>
       <ToastProvider>
-        <AppProvider repository={repository} service={service} safety={safety}>
+        <AppProvider repository={repository} service={service} categoryService={categoryService} safety={safety}>
           <RouterProvider router={router} />
         </AppProvider>
       </ToastProvider>

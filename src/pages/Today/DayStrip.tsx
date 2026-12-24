@@ -1,5 +1,6 @@
 import { memo, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
+import { usePalette } from '../../app/usePalette';
 import type { TodayState } from '../../components/dayState';
 import { place } from '../../components/light/lines';
 import { sunlight } from '../../components/light/pictures';
@@ -64,10 +65,11 @@ const isSamePicture = (a: PictureProps, b: PictureProps) =>
   a.full === b.full && a.lines.length === b.lines.length && a.lines.every(({ wave, share }, i) => wave === b.lines[i]!.wave && share === b.lines[i]!.share);
 
 const DayPicture = memo(function DayPicture({ lines, full }: PictureProps) {
+  const palette = usePalette();
   return (
-    <span className={`${styles.picture} ${full ? styles.full : ''}`} style={full ? { backgroundImage: sunlight() } : undefined}>
+    <span className={`${styles.picture} ${full ? styles.full : ''}`} style={full ? { backgroundImage: sunlight(palette) } : undefined}>
       {lines.map(({ wave, share }) => (
-        <i key={wave} style={{ '--wave': waveColor(wave), '--share': share, left: `${place(wave) * 100}%` } as CSSProperties} />
+        <i key={wave} style={{ '--wave': waveColor(palette, wave), '--share': share, left: `${place(wave) * 100}%` } as CSSProperties} />
       ))}
     </span>
   );

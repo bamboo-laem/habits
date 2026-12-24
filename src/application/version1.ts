@@ -1,4 +1,4 @@
-import type { Habit } from '../domain/habit';
+import type { HabitV2 } from './version2';
 
 /** The stretch of the spectrum that each version 1 color becomes. Sharing a color means sharing its stretch. */
 const STRETCHES = {
@@ -17,10 +17,10 @@ const STRETCHES = {
 export type ColorV1 = keyof typeof STRETCHES;
 export const COLORS_V1 = Object.keys(STRETCHES) as ColorV1[];
 
-export type HabitV1 = Omit<Habit, 'wave'> & { color: ColorV1 };
+export type HabitV1 = Omit<HabitV2, 'wave'> & { color: ColorV1 };
 
 /** Gives version 1 habits their waves. The database upgrade and old backup files both use this. */
-export function habitsFromVersion1(habits: HabitV1[]): Habit[] {
+export function habitsFromVersion1(habits: HabitV1[]): HabitV2[] {
   const inOrder = [...habits].sort((a, b) => a.order - b.order);
   return inOrder.map(({ color, ...habit }) => {
     const alike = inOrder.filter((other) => other.color === color);

@@ -1,23 +1,6 @@
-import { linear, type Picture, type Rgb } from './film';
+import type { Palette } from '../../theme/palettes';
+import type { Picture } from './film';
 import { paintBlaze, paintSunlight } from './lines';
-
-const LAST_STOP = 7;
-
-/** Runs `make` only on first use, because the page's styles must have loaded. */
-function once<T>(make: () => T) {
-  let made: { value: T } | undefined;
-  return () => (made ??= { value: make() }).value;
-}
-
-/** The --wave stops of tokens.css as linear light. */
-const palette = once((): Rgb[] => {
-  const styles = getComputedStyle(document.documentElement);
-  return Array.from({ length: LAST_STOP + 1 }, (_, stop) => {
-    const hex = styles.getPropertyValue(`--wave-${stop}`).trim();
-    const channel = (at: number) => linear(parseInt(hex.slice(at, at + 2), 16) / 255);
-    return [channel(1), channel(3), channel(5)];
-  });
-});
 
 /** A picture as a CSS image. A canvas on the page would cost a layer of its own, and there is one for each habit. */
 function toImage({ width, height, pixels }: Picture) {
@@ -32,16 +15,22 @@ const MOST_KEPT = 200;
 const blazes = new Map<string, string>();
 
 /** One burning line among `count`. */
-export function blaze(wave: number, count: number): string {
-  const key = `${wave} ${count}`;
+export function blaze(palette: Palette, wave: number, count: number): string {
+  const key = `${palette.id} ${wave} ${count}`;
   const known = blazes.get(key);
   if (known) return known;
   // Each new number of habits changes every width, so old pictures would pile up.
   if (blazes.size >= MOST_KEPT) blazes.clear();
-  const image = toImage(paintBlaze(palette(), wave, count));
+  const image = toImage(paintBlaze(palette, wave, count));
   blazes.set(key, image);
   return image;
 }
 
-/** The unbroken spectrum. */
-export const sunlight = once(() => toImage(paintSunlight(palette())));
+const suns = new Map<string, string>();
+
+/** The unbroken palette. */
+export function sunlight(palette: Palette): string {
+  const image = suns.get(palette.id) ?? toImage(paintSunlight(palette));
+  suns.set(palette.id, image);
+  return image;
+}

@@ -1,13 +1,11 @@
 import type { CSSProperties } from 'react';
+import { stopsAround, type Palette } from '../theme/palettes';
 
-const LAST_STOP = 7;
-
-/** The color at a place in the spectrum, mixed from the two nearest --wave stops in tokens.css. */
-export function waveColor(wave: number): string {
-  const stop = Math.min(LAST_STOP - 1, Math.floor(wave * LAST_STOP));
-  const share = Math.round((wave * LAST_STOP - stop) * 1000) / 10;
-  return `color-mix(in oklab, var(--wave-${stop}), var(--wave-${stop + 1}) ${share}%)`;
+/** The color at a place in the palette. */
+export function waveColor(palette: Palette, wave: number): string {
+  const { from, to, share } = stopsAround(palette, wave);
+  return `color-mix(in oklab, ${from}, ${to} ${Math.round(share * 1000) / 10}%)`;
 }
 
 /** Sets --wave, the color that everything inside the element is drawn in. */
-export const waveStyle = (wave: number) => ({ '--wave': waveColor(wave) }) as CSSProperties;
+export const waveStyle = (palette: Palette, wave: number) => ({ '--wave': waveColor(palette, wave) }) as CSSProperties;

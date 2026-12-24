@@ -9,6 +9,9 @@
 .day[data-state='empty'] span { background: var(--surface-2); }
 .day[data-state='off'] { color: var(--text-2); }
 .day[data-state='partial'] span { border-color: var(--wave); }
-.day[data-state='done'] span { background: var(--wave); color: var(--bg); font-weight: 700; }
+.day[data-state='skipped'] span { position: relative; padding-bottom: 5px; color: var(--text-2); }
+.day[data-state='skipped'] span::after { content: ''; position: absolute; bottom: 7px; width: 12px; height: 2.5px; border-radius: 1px; background: var(--skipped); }
+/* A little lighter than the palette, so that the number reads on its darkest colors. */
+.day[data-state='done'] span { background: color-mix(in oklab, var(--wave) 86%, var(--text)); color: var(--bg); font-weight: 700; }
 .day[data-today] span { outline: 1.5px solid var(--text); outline-offset: 1.5px; }
 .day:disabled span { background: none; }

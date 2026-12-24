@@ -1,4 +1,5 @@
 import { memo, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { usePalette } from '../../app/usePalette';
 import { prefersCalm } from '../prefersCalm';
 import { waveColor } from '../waveColor';
 import styles from './Light.module.css';
@@ -24,6 +25,7 @@ interface Props {
 }
 
 export function Light({ lines, full, scene, className = '' }: Props) {
+  const palette = usePalette();
   const sun = useRef<HTMLElement>(null);
   const flare = useRef<HTMLElement>(null);
   const last = useRef({ full, scene });
@@ -34,7 +36,7 @@ export function Light({ lines, full, scene, className = '' }: Props) {
     if (full && !before.full && scene === before.scene && !prefersCalm()) burst(sun.current!, flare.current!);
   }, [full, scene]);
 
-  const image = { backgroundImage: sunlight() };
+  const image = { backgroundImage: sunlight(palette) };
   return (
     <div className={`${styles.light} ${full ? styles.full : ''} ${className}`} aria-hidden>
       <i ref={sun} className={styles.sun} style={image} />
@@ -47,10 +49,11 @@ export function Light({ lines, full, scene, className = '' }: Props) {
 }
 
 const Line = memo(function Line({ wave, count, share, off }: Omit<LightLine, 'id'> & { count: number }) {
+  const palette = usePalette();
   return (
     <i className={`${styles.line} ${share === 1 ? styles.lit : ''} ${off ? styles.off : ''}`}
-      style={{ '--wave': waveColor(wave), '--share': share, left: `${place(wave) * 100}%` } as CSSProperties}>
-      <b style={{ backgroundImage: blaze(wave, count) }} />
+      style={{ '--wave': waveColor(palette, wave), '--share': share, left: `${place(wave) * 100}%` } as CSSProperties}>
+      <b style={{ backgroundImage: blaze(palette, wave, count) }} />
     </i>
   );
 });

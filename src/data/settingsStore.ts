@@ -7,10 +7,14 @@ export interface Settings {
   lastBackup: string | null;
   /** Null until the first habit has been seen. */
   known: KnownHabits | null;
+  /** The id of a palette. One that this version does not know shows as the spectrum. */
+  palette: string;
+  /** The keys of the sections that are folded on Today. */
+  collapsed: string[];
 }
 
 const KEY = 'habit-tracker.settings';
-const DEFAULTS: Settings = { weekStart: 1, lastBackup: null, known: null };
+const DEFAULTS: Settings = { weekStart: 1, lastBackup: null, known: null, palette: 'spectrum', collapsed: [] };
 
 function load(): Settings {
   try {

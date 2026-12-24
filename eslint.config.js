@@ -27,5 +27,5 @@ export default tseslint.config(
       }],
     },
   },
-  { files: ['*.config.ts', 'tests/**', 'e2e/**'], rules: { 'no-restricted-syntax': 'off' } },
+  { files: ['*.config.ts', 'tests/**', 'e2e/**', 'src/theme/palettes.ts'], rules: { 'no-restricted-syntax': 'off' } },
 );

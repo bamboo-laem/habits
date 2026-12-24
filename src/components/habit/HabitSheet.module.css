@@ -1,4 +1,10 @@
-.lead { margin-top: -4px; }
+.lead { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--tap); }
+.lead p { overflow-wrap: anywhere; }
+.skip { flex: none; padding: 0 14px; }
+.mode { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; }
+.mode > [role='group'] { flex: none; width: 168px; }
+.undo { display: flex; align-items: center; justify-content: space-between; }
+.undo button { min-width: var(--tap); height: var(--tap); color: var(--text); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; margin: 14px 0 18px; }
 .stats div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 .stats dt { color: var(--text-2); font-size: 13px; }

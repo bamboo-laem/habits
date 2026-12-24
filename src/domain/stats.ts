@@ -1,4 +1,4 @@
-import { doneBetween, isDone, isDue, startDate, type Habit, type HabitLog } from './habit';
+import { doneBetween, isDone, isDue, isSkipped, startDate, weekGoal, type Habit, type HabitLog } from './habit';
 import { addDays, daysBetween, eachDay, startOfWeek, weekdayOf, weekdaysFrom, type LocalDate, type Weekday, type WeekStart } from './localDate';
 
 export interface HabitStats {
@@ -18,21 +18,23 @@ type Outcome = 'kept' | 'missed' | 'open';
 
 /**
  * Every period from the start day until now, oldest first. The current period is "open" until it is
- * kept: it must not break a streak while there is still time to do it.
+ * kept: it must not break a streak while there is still time to do it. Skipped days and weeks are left out.
  */
 function outcomes(habit: Habit, log: HabitLog, start: LocalDate, today: LocalDate, weekStart: WeekStart): Outcome[] {
   const { schedule } = habit;
 
   if (schedule.type !== 'weekly') {
     return eachDay(start, today)
-      .filter((day) => isDue(habit, day))
+      .filter((day) => isDue(habit, day) && !isSkipped(log.get(day)))
       .map((day) => (isDone(log.get(day)) ? 'kept' : day === today ? 'open' : 'missed'));
   }
 
   const result: Outcome[] = [];
   for (let week = startOfWeek(start, weekStart); week <= today; week = addDays(week, 7)) {
     const end = addDays(week, 6);
-    if (doneBetween(log, week, end) >= schedule.times) result.push('kept');
+    const goal = weekGoal(schedule.times, log, week);
+    if (doneBetween(log, week, end) >= Math.max(1, goal)) result.push('kept');
+    else if (goal === 0) continue;
     // A habit started midweek may not have had enough days left, so that week is not held against it.
     else result.push(end >= today || week < start ? 'open' : 'missed');
   }
@@ -102,7 +104,7 @@ export function weekdayCounts(habit: Habit, log: HabitLog, today: LocalDate, wee
   const byWeekday = new Map(counts.map((count) => [count.weekday, count]));
   for (const day of eachDay(startDate(habit, log), today)) {
     const done = isDone(log.get(day));
-    if (!isDue(habit, day) || (day === today && !done)) continue;
+    if (!isDue(habit, day) || isSkipped(log.get(day)) || (day === today && !done)) continue;
     const count = byWeekday.get(weekdayOf(day))!;
     count.of++;
     if (done) count.done++;

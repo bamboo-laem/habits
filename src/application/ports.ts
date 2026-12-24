@@ -1,9 +1,16 @@
+import type { Category } from '../domain/category';
 import type { Entry, Habit } from '../domain/habit';
 import type { LocalDate } from '../domain/localDate';
 
-export interface Snapshot {
+/** Habits with their whole history. */
+export interface HabitsWithEntries {
   habits: Habit[];
   entries: Entry[];
+}
+
+/** Everything the user has made. */
+export interface Snapshot extends HabitsWithEntries {
+  categories: Category[];
 }
 
 /** Watches call onData now and after each change to what they cover. Call the function they return to stop. */
@@ -15,6 +22,7 @@ export type Watch<T> = (onData: (data: T) => void, onError: (error: unknown) => 
  */
 export interface HabitRepository {
   watchHabits: Watch<Habit[]>;
+  watchCategories: Watch<Category[]>;
   /** One habit's entries, from the given day on, or all of them. */
   watchLog(habitId: string, from: LocalDate | null): Watch<Entry[]>;
   /** Every habit's entries from one day to another, both included. Changes outside those days are not reported. */
@@ -29,11 +37,16 @@ export interface HabitRepository {
   addHabits(make: (existing: Habit[]) => Habit[]): Promise<Habit[]>;
   saveHabits(habits: Habit[]): Promise<void>;
   /** Also deletes the habit's entries. Resolves to what was removed. */
-  deleteHabit(id: string): Promise<Snapshot>;
+  deleteHabit(id: string): Promise<HabitsWithEntries>;
   /** Puts back what deleteHabit removed. */
-  putBack(removed: Snapshot): Promise<void>;
-  /** Reads and writes in one transaction, so two quick taps both count. Returning null clears the day. */
-  updateEntry(habitId: string, date: LocalDate, change: (current: Entry | undefined) => Entry | null): Promise<void>;
+  putBack(removed: HabitsWithEntries): Promise<void>;
+  /**
+   * Reads and writes in one transaction, so two quick taps both count. Returning null clears the day.
+   * Resolves to what was there before.
+   */
+  updateEntry(habitId: string, date: LocalDate, change: (current: Entry | null) => Entry | null): Promise<Entry | null>;
+  /** Reads and writes in one transaction, so two categories cannot get the same name. */
+  updateCategories(change: (current: Category[]) => Category[]): Promise<void>;
   /** Replaces everything or, if any of it fails, nothing. */
   replaceAll(snapshot: Snapshot): Promise<void>;
 }

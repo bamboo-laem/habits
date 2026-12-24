@@ -12,7 +12,7 @@ test('logging today at 60 habits reads one day and changes one log', async () =>
   const habits = Array.from({ length: 60 }, (_, i) => habit({ id: `h${i}`, order: i }));
   const entries = habits.flatMap(({ id }) =>
     Array.from({ length: 40 }, (_, i) => ({ habitId: id, date: addDays(today, -i - 1), value: 1, target: 1 })));
-  await repo.replaceAll({ habits, entries });
+  await repo.replaceAll({ habits, entries, categories: [] });
 
   const read: number[] = [];
   const watchBetween = repo.watchBetween.bind(repo);

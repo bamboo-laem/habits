@@ -1,4 +1,4 @@
-import { weekdayOf, type LocalDate, type Weekday } from './localDate';
+import { addDays, weekdayOf, type LocalDate, type Weekday } from './localDate';
 
 export const HABIT_DISPLAYS = ['grid', 'bars', 'line'] as const;
 export type HabitDisplay = (typeof HABIT_DISPLAYS)[number];
@@ -12,7 +12,7 @@ export type Schedule =
 export interface HabitDraft {
   name: string;
   icon: string;
-  /** Its place in the spectrum, from 0 (red) to 1 (violet). Left out, a new habit is given one and an old one keeps its own. */
+  /** Its place in the palette, from 0 to 1. Left out, a new habit is given one and an old one keeps its own. */
   wave?: number;
   /** "check" is done or not. "amount" counts towards a target. */
   kind: 'check' | 'amount';
@@ -22,11 +22,17 @@ export interface HabitDraft {
   step: number;
   schedule: Schedule;
   display: HabitDisplay;
+  /** Null for none, and so is the id of a category that no longer exists. Left out, it does not change. */
+  categoryId?: string | null;
+  /** What it follows, such as "After breakfast". Empty for none. Left out, it does not change. */
+  cue?: string;
 }
 
 export interface Habit extends HabitDraft {
   id: string;
   wave: number;
+  categoryId: string | null;
+  cue: string;
   createdOn: LocalDate;
   order: number;
   archived: boolean;
@@ -38,6 +44,8 @@ export interface Entry {
   value: number;
   /** The target on that day, so raising a target later does not undo past days. */
   target: number;
+  /** The day was let off on purpose. Its value is 0, so nothing that only looks at the value can take it for done. */
+  skipped?: true;
 }
 
 /** One habit's entries by day. */
@@ -46,34 +54,45 @@ export type HabitLog = ReadonlyMap<LocalDate, Entry>;
 export type Logs = ReadonlyMap<string, HabitLog>;
 export const EMPTY_LOG: HabitLog = new Map();
 
-export const isDone = (entry: Entry | undefined) => entry !== undefined && entry.value >= entry.target;
+export const isDone = (entry: Entry | null | undefined) => !!entry && entry.value >= entry.target;
+
+export const isSkipped = (entry: Entry | null | undefined) => entry?.skipped === true;
 
 export const progress = (entry: Entry | undefined) =>
   entry ? Math.min(1, entry.value / entry.target) : 0;
 
 /** For two entries of the same habit and day. */
 export const isSameEntry = (a: Entry | null | undefined, b: Entry | null | undefined) =>
-  a?.value === b?.value && a?.target === b?.target;
+  a?.value === b?.value && a?.target === b?.target && isSkipped(a) === isSkipped(b);
 
 /** Compares dates as text, because working out each day would be the slowest part of a tap. */
-export function doneBetween(log: HabitLog, from: LocalDate, to: LocalDate): number {
-  let done = 0;
-  for (const [date, entry] of log) if (date >= from && date <= to && isDone(entry)) done++;
-  return done;
+function countBetween(log: HabitLog, from: LocalDate, to: LocalDate, counts: (entry: Entry) => boolean): number {
+  let count = 0;
+  for (const [date, entry] of log) if (date >= from && date <= to && counts(entry)) count++;
+  return count;
 }
+export const doneBetween = (log: HabitLog, from: LocalDate, to: LocalDate) => countBetween(log, from, to, isDone);
+export const skippedBetween = (log: HabitLog, from: LocalDate, to: LocalDate) => countBetween(log, from, to, isSkipped);
+
+/**
+ * How often an "N times a week" habit is asked for in the week that starts on the given day. Skipping part of
+ * the week lowers it by the same share, to the nearest whole number. Zero means the week does not count.
+ */
+export const weekGoal = (times: number, log: HabitLog, week: LocalDate) =>
+  Math.round((times * (7 - skippedBetween(log, week, addDays(week, 6)))) / 7);
 
 /** "N times a week" habits can be done on any day, so every day is due. */
 export const isDue = ({ schedule }: Pick<Habit, 'schedule'>, date: LocalDate) =>
   schedule.type !== 'weekdays' || schedule.days.includes(weekdayOf(date));
 
-/** Entries can be backfilled to before the habit was created. */
+/** Entries can be backfilled to before the habit was created. A skipped day does not start a habit. */
 export function startDate(habit: Habit, log: HabitLog): LocalDate {
   let first = habit.createdOn;
-  for (const date of log.keys()) if (date < first) first = date;
+  for (const [date, entry] of log) if (date < first && !isSkipped(entry)) first = date;
   return first;
 }
 
-export type DraftErrors = Partial<Record<'name' | 'unit' | 'target' | 'step' | 'schedule', string>>;
+export type DraftErrors = Partial<Record<'name' | 'unit' | 'target' | 'step' | 'schedule' | 'cue', string>>;
 
 export function validateDraft(draft: HabitDraft): DraftErrors {
   const errors: DraftErrors = {};
@@ -84,6 +103,7 @@ export function validateDraft(draft: HabitDraft): DraftErrors {
     if (!(draft.target > 0 && Number.isFinite(draft.target))) errors.target = 'Enter a number above 0.';
     if (!(draft.step > 0 && Number.isFinite(draft.step))) errors.step = 'Enter a number above 0.';
   }
+  if (draft.cue && draft.cue.trim().length > 60) errors.cue = 'Keep the cue to 60 characters.';
   const { schedule } = draft;
   if (schedule.type === 'weekdays' && schedule.days.length === 0) errors.schedule = 'Pick at least one day.';
   if (schedule.type === 'weekly' && !(Number.isInteger(schedule.times) && schedule.times >= 1 && schedule.times <= 7))

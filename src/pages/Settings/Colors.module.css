@@ -1,0 +1,8 @@
+.section { margin-top: 4px; }
+.palettes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; margin-top: 2px; }
+.palettes button { display: flex; align-items: center; gap: 8px; height: var(--tap); color: var(--text-2); font-size: 14px; text-align: start; }
+.palettes button[aria-pressed='true'] { color: var(--text); font-weight: 700; }
+.palettes button:active { opacity: 0.6; }
+.strip { flex: none; display: flex; width: 44px; height: 18px; border-radius: 4px; overflow: clip; }
+.strip i { flex: 1; }
+.name { flex: 1; }

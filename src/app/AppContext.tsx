@@ -1,8 +1,10 @@
 import { createContext, use, useCallback, useMemo, type ReactNode } from 'react';
+import type { CategoryService } from '../application/categoryService';
 import type { HabitService } from '../application/habitService';
 import type { HabitRepository } from '../application/ports';
 import type { SafetyService } from '../application/safetyService';
 import { useToast } from '../components/Toast';
+import type { Category } from '../domain/category';
 import type { Habit } from '../domain/habit';
 import { useKeepSafe } from './useSafety';
 import { useWatch } from './useWatch';
@@ -10,6 +12,7 @@ import { useWatch } from './useWatch';
 interface App {
   repository: HabitRepository;
   service: HabitService;
+  categoryService: CategoryService;
   safety: SafetyService;
   /** Waits for a save and tells the user if it fails. Resolves to whether it worked. */
   run: (work: Promise<unknown>, done?: string) => Promise<boolean>;
@@ -17,9 +20,11 @@ interface App {
 
 const AppContext = createContext<App | null>(null);
 const HabitsContext = createContext<Habit[] | undefined>(undefined);
+const CategoriesContext = createContext<Category[] | undefined>(undefined);
 
-export function AppProvider({ repository, service, safety, children }: Omit<App, 'run'> & { children: ReactNode }) {
+export function AppProvider({ repository, service, categoryService, safety, children }: Omit<App, 'run'> & { children: ReactNode }) {
   const habits = useWatch(repository.watchHabits);
+  const categories = useWatch(repository.watchCategories);
   useKeepSafe(habits, safety);
   const toast = useToast();
 
@@ -35,10 +40,12 @@ export function AppProvider({ repository, service, safety, children }: Omit<App,
     }
   }, [toast]);
 
-  const app = useMemo(() => ({ repository, service, safety, run }), [repository, service, safety, run]);
+  const app = useMemo(() => ({ repository, service, categoryService, safety, run }), [repository, service, categoryService, safety, run]);
   return (
     <AppContext value={app}>
-      <HabitsContext value={habits}>{children}</HabitsContext>
+      <HabitsContext value={habits}>
+        <CategoriesContext value={categories}>{children}</CategoriesContext>
+      </HabitsContext>
     </AppContext>
   );
 }
@@ -51,3 +58,5 @@ export function useApp(): App {
 
 /** Every habit in the user's order, archived ones included. Undefined while loading. */
 export const useHabits = () => use(HabitsContext);
+/** Every category in the user's order. Undefined while loading. */
+export const useCategories = () => use(CategoriesContext);

@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, test } from 'vitest';
 import { readBackup } from '../src/application/backup';
+import type { CategoryService } from '../src/application/categoryService';
 import type { HabitService } from '../src/application/habitService';
 import { writeBackup } from '../src/application/writeBackup';
 import type { DexieHabitRepository } from '../src/data/dexieHabitRepository';
@@ -10,8 +11,9 @@ import { d, firstOf, habit, openApp } from './helpers';
 const today = d('2026-12-24');
 let repo: DexieHabitRepository;
 let service: HabitService;
+let categoryService: CategoryService;
 beforeEach(() => {
-  ({ repo, service } = openApp());
+  ({ repo, service, categoryService } = openApp());
 });
 
 async function add(change = {}) {
@@ -69,10 +71,13 @@ test('a log can start from a given day', async () => {
   expect(entries.map((e) => e.date)).toEqual(['2026-12-10', '2026-12-24']);
 });
 test('a backup restores everything', async () => {
-  await service.toggle(await add({ schedule: { type: 'weekdays', days: [1, 5] } }), today);
+  const categoryId = await categoryService.create('Morning');
+  const h = await add({ schedule: { type: 'weekdays', days: [1, 5] }, categoryId, cue: 'After breakfast' });
+  await service.toggle(h, today);
+  await service.setSkipped(h, d('2026-12-23'), true);
   const before = await repo.readAll();
   const text = writeBackup(before, new Date());
-  await repo.replaceAll({ habits: [], entries: [] });
+  await repo.replaceAll({ habits: [], entries: [], categories: [] });
   await repo.replaceAll(readBackup(text));
   expect(await repo.readAll()).toEqual(before);
 });
@@ -81,17 +86,22 @@ test('bad backups are refused', () => {
   expect(() => readBackup('{"app":"other"}')).toThrow();
   const entry = { habitId: 'h1', date: today, value: 1, target: 1 };
   const file = (change: object) =>
-    JSON.stringify({ app: 'habit-tracker', version: 2, exportedAt: '', habits: [habit()], entries: [entry], ...change });
+    JSON.stringify({ app: 'habit-tracker', version: 3, exportedAt: '', habits: [habit()], entries: [entry], categories: [], ...change });
   expect(readBackup(file({})).entries).toEqual([entry]);
   expect(() => readBackup(file({ habits: [] }))).toThrow('does not match');
   expect(() => readBackup(file({ entries: [entry, entry] }))).toThrow('does not match');
   expect(() => readBackup(file({ habits: [habit({ wave: 1.2 })] }))).toThrow('habits.0.wave');
-  expect(() => readBackup(file({ version: 3 }))).toThrow('version');
+  expect(() => readBackup(file({ categories: undefined }))).toThrow('categories');
+  const category = { id: 'c1', name: 'Morning', order: 0 };
+  expect(() => readBackup(file({ categories: [category, category] }))).toThrow('category twice');
+  expect(() => readBackup(file({ entries: [{ ...entry, skipped: true }] }))).toThrow('entries.0');
+  expect(() => readBackup(file({ entries: [{ ...entry, value: 0 }] }))).toThrow('entries.0');
+  expect(() => readBackup(file({ version: 4 }))).toThrow('version');
 });
 test('every backup the app writes can be read again', () => {
   const orphan = { habitId: 'gone', date: today, value: 1, target: 1 };
   const nothing = { habitId: 'h1', date: today, value: 0, target: 1 };
-  expect(readBackup(writeBackup({ habits: [habit()], entries: [orphan, nothing] }, new Date())).entries).toEqual([]);
+  expect(readBackup(writeBackup({ habits: [habit()], entries: [orphan, nothing], categories: [] }, new Date())).entries).toEqual([]);
 });
 test('an amount that rounds to nothing clears the day', async () => {
   const h = await add({ kind: 'amount', unit: 'litres', target: 2, step: 0.001 });
@@ -129,4 +139,13 @@ test('undo brings a deleted habit back with all its entries', async () => {
   await service.undoDelete(removed);
   await service.undoDelete(removed);
   expect(await repo.readAll()).toEqual(before);
+});
+test('a cue is trimmed, and stays when an edit leaves it out', async () => {
+  const h = await add({ cue: ' After breakfast ', categoryId: 'c1' });
+  expect(h).toMatchObject({ cue: 'After breakfast', categoryId: 'c1' });
+  await service.edit(h, { ...h, cue: undefined, categoryId: undefined });
+  expect((await repo.readAll()).habits[0]).toMatchObject({ cue: 'After breakfast', categoryId: 'c1' });
+  await service.edit(h, { ...h, cue: '', categoryId: null });
+  expect((await repo.readAll()).habits[0]).toMatchObject({ cue: '', categoryId: null });
+  await expect(service.edit(h, { ...h, cue: 'x'.repeat(61) })).rejects.toThrow('not valid');
 });

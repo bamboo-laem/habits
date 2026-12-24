@@ -1,6 +1,8 @@
 import { useId, useState } from 'react';
 import { useApp, useHabits } from '../../app/AppContext';
 import { validateDraft, type Habit, type HabitDraft } from '../../domain/habit';
+import { CategoryField, useCategoryChoice } from '../CategoryField';
+import { CueField } from '../CueField';
 import { Failed } from '../Failed';
 import { Field } from '../Field';
 import { FrequencyField } from '../FrequencyField';
@@ -19,8 +21,9 @@ function EditForm({ habit }: { habit: Habit }) {
   const { service, run } = useApp();
   const others = (useHabits() ?? []).filter(({ id, archived }) => id !== habit.id && !archived);
   const close = useCloseSheet();
+  const category = useCategoryChoice(habit.categoryId);
   const iconsId = useId();
-  const [draft, setDraft] = useState({ name: habit.name, icon: habit.icon, wave: habit.wave, schedule: habit.schedule, unit: habit.unit });
+  const [draft, setDraft] = useState({ name: habit.name, icon: habit.icon, wave: habit.wave, schedule: habit.schedule, unit: habit.unit, cue: habit.cue });
   // Kept as typed, so "1." is not rewritten while the user is still typing 1.5.
   const [target, setTarget] = useState(String(habit.target));
   const [step, setStep] = useState(String(habit.step));
@@ -36,9 +39,10 @@ function EditForm({ habit }: { habit: Habit }) {
 
   async function save() {
     setSubmitted(true);
-    if (busy || Object.keys(validateDraft(result)).length > 0) return;
+    if (busy || category.error || Object.keys(validateDraft(result)).length > 0) return;
     setBusy(true);
-    const saved = await run(service.edit(habit, result));
+    const categoryId = await category.save();
+    const saved = categoryId !== undefined && (await run(service.edit(habit, { ...result, categoryId })));
     setBusy(false);
     setFailed(!saved);
     if (saved) close();
@@ -72,6 +76,8 @@ function EditForm({ habit }: { habit: Habit }) {
         <FrequencyField schedule={draft.schedule} error={errors.schedule} onChange={(next) => set({ schedule: next })} />
         {draft.schedule !== schedule && <p className={`muted ${styles.note}`}>Streaks are counted again by the new rule. Your history stays.</p>}
       </div>
+      <CueField value={draft.cue} error={errors.cue} onChange={(cue) => set({ cue })} />
+      <CategoryField choice={category} showError={submitted} />
       <button className="button primary" disabled={busy}>Save</button>
       {failed && <Failed />}
     </form>

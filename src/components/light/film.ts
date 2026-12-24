@@ -1,18 +1,15 @@
-/** Linear light, not screen color. */
-export type Rgb = readonly [red: number, green: number, blue: number];
+import { colorAt, type Palette, type Rgb } from '../../theme/palettes';
 
 const GAMMA = 2.2;
 /** Every line adds a little to all three channels, so that its core burns out to white. */
 const SPILL = 0.05;
 
-export const linear = (screenShare: number) => screenShare ** GAMMA;
+const linear = (screenShare: number) => screenShare ** GAMMA;
 
-/** The light at a place in the spectrum, mixed from the evenly spaced colors of the palette. */
-export function emission(palette: readonly Rgb[], wave: number): Rgb {
-  const at = wave * (palette.length - 1);
-  const [a, b] = [palette[Math.floor(at)]!, palette[Math.ceil(at)]!];
-  const mix = (c: 0 | 1 | 2) => a[c] + (b[c] - a[c]) * (at % 1) + SPILL;
-  return [mix(0), mix(1), mix(2)];
+/** The light at a place in the palette, in linear energies. */
+export function emission(palette: Palette, wave: number): Rgb {
+  const [red, green, blue] = colorAt(palette, wave);
+  return [linear(red) + SPILL, linear(green) + SPILL, linear(blue) + SPILL];
 }
 
 // The film curve, looked up because a picture has tens of thousands of values to develop.

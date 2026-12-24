@@ -7,16 +7,10 @@
   --line: #2e2e2e;
   --text: #ffffff;
   --text-2: #b0b0b0;
+  /* The dash of a skipped day, and the faint marks for days that are open or not due. Dimmer than every palette. */
+  --skipped: #626262;
+  --faint: #484848;
   --danger: #ff8a80;
-  /* The spectrum, from red (0) to violet (1). waveColor() mixes the places in between. */
-  --wave-0: #ff4338;
-  --wave-1: #ff8a1f;
-  --wave-2: #ffd92e;
-  --wave-3: #4fe05a;
-  --wave-4: #20e0c8;
-  --wave-5: #2f9dff;
-  --wave-6: #6f6bff;
-  --wave-7: #c04dff;
   --page: 20px;
   --column: 520px;
   --tap: 44px;

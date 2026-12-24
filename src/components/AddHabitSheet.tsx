@@ -3,6 +3,8 @@ import { useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { validateDraft, type HabitDraft, type Schedule } from '../domain/habit';
 import styles from './AddHabitSheet.module.css';
+import { CategoryField, useCategoryChoice } from './CategoryField';
+import { CueField } from './CueField';
 import { Failed } from './Failed';
 import { Field } from './Field';
 import { FrequencyField } from './FrequencyField';
@@ -30,12 +32,13 @@ interface Fields {
   counting: boolean;
   target: string;
   unit: string;
+  cue: string;
 }
 
 /** Leaves out the wave, so that the service picks a free place in the spectrum. */
-function toDraft({ name, schedule, counting, target, unit }: Fields, ideas: HabitDraft[]): HabitDraft {
+function toDraft({ name, schedule, counting, target, unit, cue }: Fields, ideas: HabitDraft[]): HabitDraft {
   const idea = ideas.find((one) => one.name === name.trim());
-  const shared = { name, schedule, icon: idea?.icon ?? DEFAULT_ICON };
+  const shared = { name, schedule, cue, icon: idea?.icon ?? DEFAULT_ICON };
   if (!counting) return { ...shared, kind: 'check', unit: '', target: 1, step: 1, display: 'grid' };
   const goal = parseNumber(target);
   // About eight taps reach the goal.
@@ -46,7 +49,10 @@ function AddHabitForm({ ideas, onAdd }: Omit<Props, 'onClose'>) {
   const close = useCloseSheet();
   const form = useRef<HTMLFormElement>(null);
   const amountId = useId();
-  const [fields, setFields] = useState<Fields>({ name: '', schedule: { type: 'daily' }, counting: false, target: '', unit: '' });
+  const moreId = useId();
+  const category = useCategoryChoice(null);
+  const [showMore, setShowMore] = useState(false);
+  const [fields, setFields] = useState<Fields>({ name: '', schedule: { type: 'daily' }, counting: false, target: '', unit: '', cue: '' });
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -62,13 +68,17 @@ function AddHabitForm({ ideas, onAdd }: Omit<Props, 'onClose'>) {
 
   async function submit() {
     if (busy) return;
-    if (Object.keys(validateDraft(draft)).length > 0) {
-      flushSync(() => setSubmitted(true)); // the errors must be on screen before focus moves to the first
+    if (category.error || Object.keys(validateDraft(draft)).length > 0) {
+      flushSync(() => {
+        setSubmitted(true);
+        if (category.error) setShowMore(true);
+      }); // the errors must be on screen before focus moves to the first
       form.current!.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]')?.focus();
       return;
     }
     setBusy(true);
-    const saved = await onAdd(draft);
+    const categoryId = await category.save();
+    const saved = categoryId !== undefined && (await onAdd({ ...draft, categoryId }));
     setBusy(false);
     setFailed(!saved);
     if (saved) close();
@@ -97,6 +107,13 @@ function AddHabitForm({ ideas, onAdd }: Omit<Props, 'onClose'>) {
           onChange={(target) => set({ target })} />
         <Field label="Of what?" value={fields.unit} error={errors.unit} placeholder="pages" autoCapitalize="none" maxLength={12}
           onChange={(unit) => set({ unit })} />
+      </div>
+      <button type="button" className={`${styles.disclose} ${styles.next}`} aria-expanded={showMore} aria-controls={moreId} onClick={() => setShowMore(!showMore)}>
+        Cue and category<ChevronDown size={18} aria-hidden />
+      </button>
+      <div id={moreId} className={styles.more} hidden={!showMore}>
+        <CueField value={fields.cue} error={errors.cue} onChange={(cue) => set({ cue })} />
+        <CategoryField choice={category} showError={submitted} />
       </div>
       {failed && <Failed />}
       <button className={`button primary ${styles.add}`} disabled={busy}>Add habit</button>

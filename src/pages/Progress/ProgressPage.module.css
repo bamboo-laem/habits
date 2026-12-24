@@ -29,16 +29,20 @@
 .mark { width: 9px; height: 26px; border-radius: 3px; }
 .done { background: var(--wave); }
 .part { border: 1.5px solid var(--wave); background: linear-gradient(to top, var(--wave) 45%, transparent 0); }
-.missed { border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); }
-.off { width: 3px; height: 3px; border-radius: 50%; background: color-mix(in srgb, var(--text) 45%, transparent); }
+.missed { border: 1px solid var(--faint); }
+.skipped { height: 3px; border-radius: 1.5px; background: var(--skipped); }
+.off { width: 3px; height: 3px; border-radius: 50%; background: var(--faint); }
 
-.key { --wave: var(--text); display: flex; align-items: center; gap: 14px; min-height: 36px; color: var(--text-2); font-size: 13px; }
+.group { padding: 14px 0 4px; font-size: 13px; }
+
+.key { --wave: var(--text); display: flex; align-items: center; gap: 11px; min-height: 36px; white-space: nowrap; color: var(--text-2); font-size: 13px; }
 .key li { display: flex; align-items: center; gap: 6px; }
-.key .mark:not(.off) { width: 6px; height: 15px; border-radius: 2px; }
+.key .mark:not(.off, .skipped) { width: 6px; height: 15px; border-radius: 2px; }
 
 /* Fourteen days leave little room for names on the smallest iPhone. */
 @media (max-width: 345px) {
   .progress { --page: 14px; --week: 4px; }
   .dates button { font-size: 11px; }
-  .key { gap: 10px; }
+  .key { gap: 7px; }
+  .key li { gap: 4px; }
 }

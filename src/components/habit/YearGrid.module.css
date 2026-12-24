@@ -4,3 +4,4 @@
 .empty { fill: var(--surface-2); }
 .partial { fill: var(--wave); opacity: 0.45; }
 .done { fill: var(--wave); }
+.skipped { fill: var(--skipped); }

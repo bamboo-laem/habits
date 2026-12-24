@@ -1,18 +1,19 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { Fragment, useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useHabits } from '../../app/AppContext';
+import { useCategories, useHabits } from '../../app/AppContext';
 import { useLogsBetween } from '../../app/LogsContext';
 import { useSettings } from '../../app/useSettings';
 import { useToday } from '../../app/useToday';
 import type { TodayState } from '../../components/dayState';
-import { weekdayName } from '../../components/habitText';
+import { sectionName, weekdayName } from '../../components/habitText';
 import { byWave } from '../../components/light/lines';
 import { PageHeader } from '../../components/PageHeader';
 import { useSheets } from '../../components/Sheets';
-import { dueHabits } from '../../domain/due';
+import { habitsOn } from '../../domain/due';
 import { isDone, progress, type Habit, type Logs } from '../../domain/habit';
 import { addDays, eachDay, formatDate, formatDates, weekdayOf, type LocalDate, type WeekStart } from '../../domain/localDate';
+import { groupByCategory } from '../../domain/sections';
 import { MARKS, MarkRow, type Column, type Mark } from './MarkRow';
 import styles from './ProgressPage.module.css';
 
@@ -35,6 +36,8 @@ export function ProgressPage() {
   // Deferred, so that a tap on Today does not wait for this screen behind it.
   const logs = useDeferredValue(useLogsBetween(from, to));
   const habits = useMemo(() => byWave((all ?? []).filter((habit) => !habit.archived)), [all]);
+  const categories = useCategories();
+  const sections = useMemo(() => groupByCategory({ date: to, due: habits, skipped: [] }, categories ?? [], new Map()), [to, habits, categories]);
   const marks = useMemo(() => logs && marksOf(habits, logs, columns, weekStart), [habits, logs, columns, weekStart]);
   const openDay = useCallback((day: LocalDate) =>
     void navigate('/', { state: day === today ? null : ({ day } satisfies TodayState) }), [navigate, today]);
@@ -63,8 +66,13 @@ export function ProgressPage() {
           </div>
         </div>
       </div>
-      {habits.map((habit) => (
-        <MarkRow key={habit.id} habit={habit} columns={columns} marks={marks?.get(habit.id)} onOpenHabit={openHabit} onOpenDay={openDay} />
+      {sections.map(({ key, category, due }) => (
+        <Fragment key={key}>
+          {sections.some((section) => section.category) && <h2 className={styles.group}>{sectionName(category)}</h2>}
+          {due.map((habit) => (
+            <MarkRow key={habit.id} habit={habit} columns={columns} marks={marks?.get(habit.id)} onOpenHabit={openHabit} onOpenDay={openDay} />
+          ))}
+        </Fragment>
       ))}
     </main>
   );
@@ -73,7 +81,9 @@ export function ProgressPage() {
 function marksOf(habits: Habit[], logs: Logs, columns: Column[], weekStart: WeekStart): Map<string, Mark[]> {
   const marks = new Map(habits.map(({ id }) => [id, columns.map((): Mark => 'off')]));
   columns.forEach(({ day }, i) => {
-    for (const { id } of dueHabits(habits, logs, day, weekStart)) {
+    const { due, skipped } = habitsOn(habits, logs, day, weekStart);
+    for (const { id } of skipped) marks.get(id)![i] = 'skipped';
+    for (const { id } of due) {
       const entry = logs.get(id)?.get(day);
       marks.get(id)![i] = isDone(entry) ? 'done' : progress(entry) > 0 ? 'part' : 'missed';
     }

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { writeBackup } from '../src/application/writeBackup';
+import type { Snapshot } from '../src/application/ports';
 import type { Entry, Habit } from '../src/domain/habit';
 import { addDays, localDateOf } from '../src/domain/localDate';
 
@@ -12,13 +13,13 @@ export function madeUpBackup(habitCount: number, days: number) {
     return {
       id: `h${i}`, name: `Habit ${i + 1}`, icon: 'sun', wave: i / habitCount, kind: amount ? 'amount' : 'check',
       unit: amount ? 'pages' : '', target: amount ? 20 : 1, step: amount ? 5 : 1, schedule: { type: 'daily' },
-      display: amount ? 'bars' : 'grid', createdOn, order: i, archived: false,
+      display: amount ? 'bars' : 'grid', createdOn, order: i, archived: false, categoryId: null, cue: '',
     };
   });
   const entries = habits.flatMap((habit, h) =>
     Array.from({ length: days }, (_, i): Entry => ({ habitId: habit.id, date: addDays(createdOn, i), value: habit.target, target: habit.target }))
       .filter((_, i) => h === 0 || (i * 7 + h * 3) % 5 !== 0));
-  return { habits, entries, json: writeBackup({ habits, entries }, new Date()) };
+  return { habits, entries, json: writeBackup({ habits, entries, categories: [] } satisfies Snapshot, new Date()) };
 }
 
 export async function restore(page: Page, json: string) {

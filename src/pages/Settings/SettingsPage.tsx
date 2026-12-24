@@ -12,6 +12,8 @@ import { HabitIcon } from '../../components/HabitIcon';
 import { HabitName } from '../../components/HabitName';
 import { Segmented } from '../../components/Segmented';
 import { useSheets } from '../../components/Sheets';
+import { Categories } from './Categories';
+import { Colors } from './Colors';
 import styles from './SettingsPage.module.css';
 
 export function SettingsPage() {
@@ -22,6 +24,8 @@ export function SettingsPage() {
         <Link to="/" aria-label="Back to Today"><ChevronLeft size={22} aria-hidden /></Link>
         <h1>Settings</h1>
       </header>
+      <Colors />
+      <Categories />
       <Backup />
       <Copies />
       <Archived />

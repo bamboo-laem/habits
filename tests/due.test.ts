@@ -39,7 +39,7 @@ test('done in the last 30 days includes today and the 29 before it', () => {
 test('the status shows the streak, or else what was done lately', () => {
   const log = logOf('2026-12-20', '2026-12-23');
   expect(habitStatus(habit(), log, 2, today, 1)).toEqual({ type: 'streak', count: 2, period: 'day' });
-  expect(habitStatus(habit(), log, 1, today, 1)).toEqual({ type: 'last30', done: 2 });
+  expect(habitStatus(habit(), log, 1, today, 1)).toEqual({ type: 'last30', done: 2, of: 24 });
   const weekly = habit({ schedule: { type: 'weekly', times: 3 } });
   expect(habitStatus(weekly, log, 1, today, 1)).toEqual({ type: 'week', done: 1, times: 3 });
   expect(habitStatus(weekly, log, 4, today, 1)).toEqual({ type: 'streak', count: 4, period: 'week' });
