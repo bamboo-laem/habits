@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useApp, useHabits } from '../../app/AppContext';
 import { shouldInstallFirst } from '../../app/device';
+import { usePlaces } from '../../app/usePlaces';
 import { saveSettings, useSettings } from '../../app/useSettings';
 import type { CopyInfo } from '../../application/ports';
 import { RestoreFile } from '../../components/backup/RestoreFile';
@@ -18,10 +19,13 @@ import styles from './SettingsPage.module.css';
 
 export function SettingsPage() {
   const { weekStart } = useSettings();
+  const { leaveSettings, settingsCameFrom } = usePlaces();
   return (
     <main className={`page ${styles.page}`}>
       <header className={styles.header}>
-        <Link to="/" aria-label="Back to Today"><ChevronLeft size={22} aria-hidden /></Link>
+        <Link to="/" aria-label={`Back to ${settingsCameFrom()}`} onClick={(e) => { e.preventDefault(); leaveSettings(); }}>
+          <ChevronLeft size={22} aria-hidden />
+        </Link>
         <h1>Settings</h1>
       </header>
       <Colors />

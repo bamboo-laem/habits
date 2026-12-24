@@ -30,7 +30,8 @@
 
 .body {
   flex: 1 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; font-size: 15px;
-  padding: 0 var(--page) calc(env(safe-area-inset-bottom, 0px) + 16px);
+  /* The space at the top keeps the edge from cutting into the first line of text. */
+  padding: 6px var(--page) calc(env(safe-area-inset-bottom, 0px) + 16px);
 }
 .body :global(.button) { font-size: 15px; }
 .close, .body :global(.button) { transition: transform 120ms ease-out; }

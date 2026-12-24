@@ -53,6 +53,7 @@ test('count an amount, edit the habit, and pick its color', async ({ page }) => 
   await color.fill('0.9');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { name: 'Read a book' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
   await page.getByRole('button', { name: 'Edit' }).click();
   await expect(color).toHaveValue('0.9');
   await page.keyboard.press('Escape');

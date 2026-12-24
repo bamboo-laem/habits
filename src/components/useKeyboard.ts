@@ -1,4 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react';
+import { GENTLE } from './motion';
 import { prefersCalm } from './prefersCalm';
 
 const TEXT_FIELD = 'input:not([type="range"], [type="file"], [type="checkbox"], [type="radio"])';
@@ -47,7 +48,7 @@ function slideFrom(panel: HTMLElement, bottom: number) {
   const offset = bottom - panel.getBoundingClientRect().bottom;
   // Going down, the panel starts above the bottom of the screen, and the page must not show below it.
   panel.style.setProperty('--fill', `${Math.max(0, -offset)}px`);
-  panel.animate([{ transform: `translateY(${offset}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+  panel.animate([{ transform: `translateY(${offset}px)` }, { transform: 'none' }], { duration: 460, easing: GENTLE });
 }
 
 /**

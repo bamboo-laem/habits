@@ -1,4 +1,5 @@
 import { useRef, type PointerEvent, type RefObject } from 'react';
+import { GENTLE } from './motion';
 import { prefersCalm } from './prefersCalm';
 
 const CLOSE_DISTANCE = 100;
@@ -30,7 +31,7 @@ export function useDragToClose(panel: RefObject<HTMLElement | null>, close: () =
     const element = panel.current!;
     const from = element.style.transform;
     element.style.removeProperty('transform');
-    element.animate([{ transform: from }, { transform: 'none' }], { duration: prefersCalm() ? 0 : 240, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' });
+    element.animate([{ transform: from }, { transform: 'none' }], { duration: prefersCalm() ? 0 : 340, easing: GENTLE });
   }
 
   return {

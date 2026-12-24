@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { createContext, use, useCallback, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import styles from './Sheet.module.css';
+import { GENTLE } from './motion';
 import { prefersCalm } from './prefersCalm';
 import { useDragToClose } from './useDragToClose';
 import { useKeyboard } from './useKeyboard';
@@ -22,12 +23,12 @@ function appear(scrim: HTMLElement, panel: HTMLElement) {
   const show = (part: HTMLElement, frames: Keyframe[], duration: number) => {
     const seen = () => part.style.removeProperty('opacity');
     // Unseen until the animation has really begun, or the finished sheet could flash first.
-    part.animate(frames, { duration, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }).ready.then(seen, seen);
+    part.animate(frames, { duration, easing: GENTLE }).ready.then(seen, seen);
   };
-  show(scrim, [{ opacity: UNSEEN }, { opacity: 1 }], calm ? 120 : 240);
+  show(scrim, [{ opacity: UNSEEN }, { opacity: 1 }], calm ? 120 : 460);
   show(panel, calm ? [{ opacity: UNSEEN }, { opacity: 1 }] : [
-    { opacity: UNSEEN, transform: 'translateY(96px)' }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: 'none' },
-  ], calm ? 120 : 360);
+    { opacity: UNSEEN, transform: 'translateY(120px)' }, { opacity: 1, offset: 0.6 }, { opacity: 1, transform: 'none' },
+  ], calm ? 120 : 520);
 }
 
 const awayFrame = () => (prefersCalm() ? { opacity: 0 } : { transform: 'translateY(100%)' });
@@ -61,7 +62,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     // Inert also marks a sheet that is already on its way out, so a second tap does nothing.
     if (panel.current!.inert) return;
     panel.current!.inert = true;
-    const timing: KeyframeAnimationOptions = { duration: prefersCalm() ? 120 : 200, easing: 'ease-out', fill: 'forwards' };
+    const timing: KeyframeAnimationOptions = { duration: prefersCalm() ? 120 : 300, easing: GENTLE, fill: 'forwards' };
     scrim.current!.animate({ opacity: 0 }, timing);
     panel.current!.animate(awayFrame(), timing).onfinish = () => {
       ignoreHeldEnter();

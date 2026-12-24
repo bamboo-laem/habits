@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Fragment, useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
 import { useCategories, useHabits } from '../../app/AppContext';
 import { useLogsBetween } from '../../app/LogsContext';
+import { usePlaces } from '../../app/usePlaces';
 import { useSettings } from '../../app/useSettings';
 import { useToday } from '../../app/useToday';
 import type { TodayState } from '../../components/dayState';
@@ -25,7 +25,7 @@ export function ProgressPage() {
   const today = useToday();
   const { weekStart } = useSettings();
   const { openHabit } = useSheets();
-  const navigate = useNavigate();
+  const { toToday } = usePlaces();
   const [pagesBack, setPagesBack] = useState(0);
 
   const to = addDays(today, -pagesBack * DAYS);
@@ -40,7 +40,7 @@ export function ProgressPage() {
   const sections = useMemo(() => groupByCategory({ date: to, due: habits, skipped: [] }, categories ?? [], new Map()), [to, habits, categories]);
   const marks = useMemo(() => logs && marksOf(habits, logs, columns, weekStart), [habits, logs, columns, weekStart]);
   const openDay = useCallback((day: LocalDate) =>
-    void navigate('/', { state: day === today ? null : ({ day } satisfies TodayState) }), [navigate, today]);
+    toToday(day === today ? null : ({ day } satisfies TodayState)), [toToday, today]);
 
   return (
     <main className={`page ${styles.progress}`} aria-label="Progress">
