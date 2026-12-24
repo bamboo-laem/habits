@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { createContext, use, useCallback, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import styles from './Sheet.module.css';
 import { GENTLE, SHEET_IN_MS, SHEET_OUT_MS } from './motion';
 import { prefersCalm } from './prefersCalm';
@@ -55,6 +56,9 @@ export function Sheet({ title, onClose, short = false, children }: Props) {
 
   useKeyboard(dialog, body);
 
+  const closed = useRef(onClose);
+  useLayoutEffect(() => { closed.current = onClose; });
+
   // A layout effect, because focus only returns to the opener if the dialog closes while still in the page.
   useLayoutEffect(() => {
     const element = dialog.current!;
@@ -78,7 +82,9 @@ export function Sheet({ title, onClose, short = false, children }: Props) {
     scrim.current!.animate({ opacity: 0 }, timing);
     panel.current!.animate(awayFrame(), timing).onfinish = () => {
       ignoreHeldEnter();
-      dialog.current?.close();
+      // Told directly and at once. The dialog's own event comes later, when a quick tap may already have opened
+      // the next sheet, which it would then close. Unmounting closes the dialog.
+      flushSync(() => closed.current());
     };
   }, []);
 

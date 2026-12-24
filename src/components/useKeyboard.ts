@@ -22,6 +22,7 @@ export function useKeyboard(layer: RefObject<HTMLElement | null>, body: RefObjec
     const behavior = () => (prefersCalm() ? 'instant' : 'smooth');
     let covered = 0;
     let giveBack = 0;
+    let scrolling = 0;
 
     // Stays in view if Safari pushes the page up. A page that is zoomed in moves for another reason.
     const follow = () => element.style.setProperty('top', viewport.scale > 1.01 ? '' : `${viewport.offsetTop}px`);
@@ -42,8 +43,12 @@ export function useKeyboard(layer: RefObject<HTMLElement | null>, body: RefObjec
         return;
       }
       makeRoom();
-      const field = document.activeElement;
-      if (field?.matches(TEXT_FIELD) && scroller.contains(field)) field.scrollIntoView({ block: 'nearest', behavior: behavior() });
+      // A frame later, because a field that was just tapped may still be lifted out of its place.
+      cancelAnimationFrame(scrolling);
+      scrolling = requestAnimationFrame(() => {
+        const field = document.activeElement;
+        if (field?.matches(TEXT_FIELD) && scroller.contains(field)) field.scrollIntoView({ block: 'nearest', behavior: behavior() });
+      });
     };
     resize();
     viewport.addEventListener('resize', resize);
@@ -51,6 +56,7 @@ export function useKeyboard(layer: RefObject<HTMLElement | null>, body: RefObjec
     const stopHolding = holdPageStill(element);
     return () => {
       clearTimeout(giveBack);
+      cancelAnimationFrame(scrolling);
       viewport.removeEventListener('resize', resize);
       viewport.removeEventListener('scroll', follow);
       stopHolding();

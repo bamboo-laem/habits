@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './app';
+import { addIdea, expect, test } from './app';
 
 /** Stands in for the iPhone keyboard, which covers the page and only changes the visual viewport. */
 const fakeKeyboard = () => {
@@ -87,4 +87,37 @@ test('no choice in a form moves the sheet, its button, or what comes after the d
   await after.click();
   await page.getByRole('button', { name: 'Cue and category' }).click();
   expect(await places(page)).toEqual(before);
+});
+
+test('a field is found even if the keyboard comes in the same moment', async ({ page }) => {
+  await page.addInitScript(fakeKeyboard);
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Add your first habit' }).click();
+  await settled(page);
+  await page.getByRole('button', { name: 'Cue and category' }).click();
+  const field = page.getByLabel('Cue: when');
+  await field.evaluate((element) => { element.focus({ preventScroll: true }); window.keyboard(340); });
+  await expect.poll(() => field.evaluate((element) => element.getBoundingClientRect().bottom < innerHeight - 340)).toBe(true);
+});
+
+test('a tap right after a sheet has closed opens the next one', async ({ page }) => {
+  await page.goto('./');
+  await addIdea(page, 'Gym');
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'New category' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Work');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'New category' }).click();
+  await settled(page);
+  await page.evaluate(() => {
+    const dialog = document.querySelector('dialog')!;
+    const close = dialog.close.bind(dialog);
+    dialog.close = () => { dialog.close = close; close(); queueMicrotask(() => document.querySelector<HTMLElement>('main ul button')!.click()); };
+    dialog.querySelector<HTMLElement>('[aria-label="Close"]')!.click();
+  });
+  await expect(page.getByRole('heading', { name: 'Edit category' })).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('heading', { name: 'Edit category' })).toBeVisible();
 });
