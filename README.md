@@ -37,7 +37,7 @@ Imports point one way. `tests/architecture.test.ts` fails if they do not.
 - **Categories:** `src/application/categoryService.ts` changes them, `src/domain/sections.ts` groups a day by them.
 - **Marks in Progress:** `src/pages/Progress/MarkRow.tsx`, and `YearRow.tsx` for a year. The stretches of time are in `src/domain/period.ts`
 - **Icons to choose from:** `src/components/habitIcons.ts`
-- **The light on Today:** `src/components/light`. `film.ts` turns light into pixels and `lines.ts` says what is painted.
+- **The light on Today:** `src/components/light`. `film.ts` turns light into pixels and `lines.ts` says what is painted, and `joining.ts` moves it when everything is done.
 - **Opening screen:** `src/components/start/Opening.tsx`. Browser tests hide it, except `e2e/opening.spec.ts`.
 - **Settings:** a row in `src/pages/Settings/SettingsPage.tsx`, and a sheet of its own that the row opens.
 - **Starter habits:** `src/components/starterHabits.ts`

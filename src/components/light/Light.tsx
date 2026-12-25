@@ -4,6 +4,7 @@ import type { Palette } from '../../theme/palettes';
 import { prefersCalm } from '../prefersCalm';
 import { waveColor } from '../waveColor';
 import styles from './Light.module.css';
+import { playJoining } from './joining';
 import { lineReach, place } from './lines';
 import { blaze, sunlight } from './pictures';
 
@@ -29,32 +30,51 @@ interface Props {
   className?: string | undefined;
 }
 
-/** When all lines are lit. Light.module.css says how they get there. */
-const LINES_LIT_MS = 560;
+/** On the opening, the joining starts as the last of its lines lights up, and is quicker. Light.module.css lights them. */
+const OPENING = { wait: 400, pace: 0.65 };
 
 export function Light({ lines, full, scene, palette: given, isOpening = false, className = '' }: Props) {
   const chosen = usePalette();
   const palette = given ?? chosen;
   const sun = useRef<HTMLElement>(null);
   const flare = useRef<HTMLElement>(null);
-  const last = useRef({ full, scene });
+  const stages = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const last = useRef({ full, scene, lines });
+  const stop = useRef<() => void>(undefined);
+
+  function join(from: number, timing?: typeof OPENING) {
+    const shown = lines.flatMap(({ wave, off }, i) => (off ? [] : [{ wave, blaze: row.current!.children[i]!.firstElementChild! }]));
+    if (shown.length === 0) return;
+    stop.current?.();
+    stop.current = playJoining({
+      sun: sun.current!, flare: flare.current!, stages: stages.current!, lines: shown, from, image: sunlight(palette), stageClass: styles.stage!,
+    }, timing);
+  }
 
   useLayoutEffect(() => {
     const before = last.current;
-    last.current = { full, scene };
-    if (full && !before.full && scene === before.scene && !prefersCalm()) burst(sun.current!, flare.current!);
-  }, [full, scene]);
+    last.current = { full, scene, lines };
+    if (full === before.full && scene === before.scene) return;
+    stop.current?.();
+    if (!full || before.full || scene !== before.scene || prefersCalm()) return;
+    const finished = lines.find(({ id, share }) => share === 1 && before.lines.find((line) => line.id === id)?.share !== 1);
+    join(finished?.wave ?? 0.5);
+  });
 
   useLayoutEffect(() => {
-    if (isOpening && !prefersCalm()) burst(sun.current!, flare.current!, LINES_LIT_MS);
-  }, [isOpening]);
+    if (isOpening && !prefersCalm()) join(lines.at(-1)!.wave, OPENING);
+    // Once, at the start.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const image = { backgroundImage: sunlight(palette) };
   return (
     <div className={`${styles.light} ${full ? styles.full : ''} ${isOpening ? styles.opening : ''} ${className}`} aria-hidden>
       <i ref={sun} className={styles.sun} style={image} />
       <i ref={flare} className={styles.sun} style={image} />
-      <div className={styles.lines} style={{ '--reach': lineReach(lines.length) } as CSSProperties}>
+      <div ref={stages} />
+      <div ref={row} className={styles.lines} style={{ '--reach': lineReach(lines.length) } as CSSProperties}>
         {lines.map(({ id, wave, share, off }) => <Line key={id} palette={palette} wave={wave} count={lines.length} share={share} off={off} />)}
       </div>
     </div>
@@ -69,15 +89,3 @@ const Line = memo(function Line({ palette, wave, count, share, off }: Omit<Light
     </i>
   );
 });
-
-/** Like a slit opening: light spreads up and down, flares once, and stays. */
-function burst(sun: HTMLElement, flare: HTMLElement, wait = 0) {
-  sun.animate(
-    [{ opacity: 0, transform: 'scaleY(0.55)' }, { opacity: 1, offset: 0.3 }, { opacity: 1, transform: 'none' }],
-    { duration: 1000, delay: wait + 140, fill: 'backwards', easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
-  );
-  flare.animate(
-    [{ opacity: 0 }, { opacity: 0.8, offset: 0.25 }, { opacity: 0, transform: 'scaleY(1.7)' }],
-    { duration: 1200, delay: wait + 380, easing: 'ease-out' },
-  );
-}

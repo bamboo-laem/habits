@@ -5,11 +5,11 @@ import styles from './Opening.module.css';
 
 const LINES = Array.from({ length: 8 }, (_, i) => ({ id: `${i}`, wave: i / 7, share: 1, off: false }));
 /** Until the whole spectrum has shone for a moment. */
-const PLAYS_MS = 1350;
+const PLAYS_MS = 1600;
 const FADES_MS = 300;
 
 /**
- * Covers the app while it starts: the lines light up one by one, and then the whole spectrum shines, as on a day when
+ * Covers the app while it starts: the lines light up one by one and join into the whole spectrum, as on a day when
  * everything is done. It stays longer only while the app is not ready. A tap ends it, and so does reduced motion.
  */
 export function Opening({ isReady }: { isReady: boolean }) {
