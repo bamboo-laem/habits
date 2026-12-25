@@ -1,5 +1,5 @@
 import { isSlip } from './avoid';
-import { doneBetween, isDone, isDue, isSkipped, startDate, weekGoal, type Habit, type HabitLog } from './habit';
+import { doneBetween, isDone, isDue, isDueOrWas, isSkipped, scheduleOn, startDate, weekGoal, type Habit, type HabitLog } from './habit';
 import { addDays, daysBetween, eachDay, startOfWeek, weekdayOf, weekdaysFrom, type LocalDate, type Weekday, type WeekStart } from './localDate';
 
 export interface HabitStats {
@@ -20,19 +20,45 @@ type Outcome = 'kept' | 'missed' | 'open';
 /**
  * Every period from the start day until now, oldest first. The current period is "open" until it is
  * kept: it must not break a streak while there is still time to do it. Skipped days and weeks are left out.
+ * Each is judged by the schedule that held then, and told in the periods of the present one.
  */
 function outcomes(habit: Habit, log: HabitLog, start: LocalDate, today: LocalDate, weekStart: WeekStart): Outcome[] {
-  const { schedule } = habit;
+  return (habit.schedule.type === 'weekly' ? weekOutcomes : dayOutcomes)(habit, log, start, today, weekStart);
+}
 
-  if (schedule.type !== 'weekly') {
-    return eachDay(start, today)
-      .filter((day) => isDue(habit, day) && !isSkipped(log.get(day)))
-      .map((day) => (isDone(log.get(day)) ? 'kept' : day === today && !isSlip(log.get(day)) ? 'open' : 'missed'));
+/** A day that is asked for, or that was done on the day the schedule stopped asking for it. */
+const counts = (habit: Habit, log: HabitLog, day: LocalDate) =>
+  !isSkipped(log.get(day)) && (isDone(log.get(day)) ? isDueOrWas(habit, day) : isDue(habit, day));
+
+function dayOutcomes(habit: Habit, log: HabitLog, start: LocalDate, today: LocalDate, weekStart: WeekStart): Outcome[] {
+  return eachDay(start, today).flatMap((day): Outcome[] => {
+    const schedule = scheduleOn(habit, day);
+    if (schedule.type === 'weekly') return daysOfWeekly(day, schedule.times);
+    if (!counts(habit, log, day)) return [];
+    return [isDone(log.get(day)) ? 'kept' : day === today && !isSlip(log.get(day)) ? 'open' : 'missed'];
+  });
+
+  /** While it was "N times a week", every day done was kept, and a week that fell short was missed once, at its end. */
+  function daysOfWeekly(day: LocalDate, times: number): Outcome[] {
+    const kept: Outcome[] = isDone(log.get(day)) ? ['kept'] : [];
+    const week = startOfWeek(day, weekStart);
+    const isWholeWeek = day === addDays(week, 6) && week >= start && scheduleOn(habit, week) === scheduleOn(habit, day);
+    return isWholeWeek && doneBetween(log, week, day) < weekGoal(times, log, week) ? [...kept, 'missed'] : kept;
   }
+}
 
+function weekOutcomes(habit: Habit, log: HabitLog, start: LocalDate, today: LocalDate, weekStart: WeekStart): Outcome[] {
   const result: Outcome[] = [];
   for (let week = startOfWeek(start, weekStart); week <= today; week = addDays(week, 7)) {
     const end = addDays(week, 6);
+    // A week in which the schedule changed goes by the new one.
+    const schedule = scheduleOn(habit, end);
+    if (schedule.type !== 'weekly') {
+      const asked = eachDay(week < start ? start : week, end)
+        .filter((day) => scheduleOn(habit, day).type !== 'weekly' && isDue(habit, day) && !isSkipped(log.get(day)));
+      if (asked.length > 0) result.push(asked.every((day) => isDone(log.get(day))) ? 'kept' : 'missed');
+      continue;
+    }
     const goal = weekGoal(schedule.times, log, week);
     if (doneBetween(log, week, end) >= Math.max(1, goal)) result.push('kept');
     else if (goal === 0) continue;
@@ -101,14 +127,14 @@ export interface WeekdayCount {
 
 /** How often each weekday was done, to show which days tend to slip. */
 export function weekdayCounts(habit: Habit, log: HabitLog, today: LocalDate, weekStart: WeekStart): WeekdayCount[] {
-  const counts = weekdaysFrom(weekStart).map((weekday) => ({ weekday, done: 0, of: 0 }));
-  const byWeekday = new Map(counts.map((count) => [count.weekday, count]));
+  const weekdays = weekdaysFrom(weekStart).map((weekday) => ({ weekday, done: 0, of: 0 }));
+  const byWeekday = new Map(weekdays.map((count) => [count.weekday, count]));
   for (const day of eachDay(startDate(habit, log), today)) {
     const done = isDone(log.get(day));
-    if (!isDue(habit, day) || isSkipped(log.get(day)) || (day === today && !done && !isSlip(log.get(day)))) continue;
+    if (!counts(habit, log, day) || (day === today && !done && !isSlip(log.get(day)))) continue;
     const count = byWeekday.get(weekdayOf(day))!;
     count.of++;
     if (done) count.done++;
   }
-  return counts;
+  return weekdays;
 }

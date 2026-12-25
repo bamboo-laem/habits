@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Light } from '../light/Light';
 import { prefersCalm } from '../prefersCalm';
+import { playOpening } from '../sound/player';
 import styles from './Opening.module.css';
 
 const LINES = Array.from({ length: 8 }, (_, i) => ({ id: `${i}`, wave: i / 7, share: 1, off: false }));
@@ -20,10 +21,18 @@ export function Opening({ isReady }: { isReady: boolean }) {
   const [skipped, setSkipped] = useState(false);
   const cover = useRef<HTMLDivElement>(null);
   const isOver = played && isReady;
+  const stopSound = useRef<() => void>(undefined);
 
   useEffect(() => {
     const timer = setTimeout(() => setPlayed(true), PLAYS_MS);
     return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (prefersCalm()) return;
+    const stop = playOpening();
+    stopSound.current = stop;
+    // Not when the cover goes, because the last chord rings on into the app.
+    return stop;
   }, []);
   useEffect(() => {
     if (!isOver || gone) return;
@@ -38,7 +47,7 @@ export function Opening({ isReady }: { isReady: boolean }) {
   }, [isOver, gone, skipped]);
 
   return !gone && (
-    <div ref={cover} className={styles.cover} data-opening aria-hidden onClick={() => { setSkipped(true); setPlayed(true); }}>
+    <div ref={cover} className={styles.cover} data-opening aria-hidden onClick={() => { stopSound.current?.(); setSkipped(true); setPlayed(true); }}>
       <div className={styles.scene}>
         <Light className={styles.light} lines={LINES} full isOpening />
         <p className={styles.name}>Habits</p>

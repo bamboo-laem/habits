@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { useApp, useHabits } from '../../app/AppContext';
+import { useToday } from '../../app/useToday';
 import { validateDraft, type Habit, type HabitDraft } from '../../domain/habit';
 import { CategoryField, useCategoryChoice } from '../CategoryField';
 import { CueField } from '../CueField';
@@ -22,6 +23,7 @@ function EditForm({ habit: current }: { habit: Habit }) {
   // As it was on opening. Something may arrive from another device meanwhile, and saving must not take that back.
   const [habit] = useState(current);
   const { service, run } = useApp();
+  const today = useToday();
   const others = (useHabits() ?? []).filter(({ id, archived }) => id !== habit.id && !archived);
   const close = useCloseSheet();
   const category = useCategoryChoice(habit.categoryId);
@@ -45,7 +47,7 @@ function EditForm({ habit: current }: { habit: Habit }) {
     if (busy || category.error || Object.keys(validateDraft(result)).length > 0) return;
     setBusy(true);
     const categoryId = await category.save();
-    const saved = categoryId !== undefined && (await run(service.edit(habit, { ...result, categoryId })));
+    const saved = categoryId !== undefined && (await run(service.edit(habit, { ...result, categoryId }, today)));
     setBusy(false);
     setFailed(!saved);
     if (saved) close();
@@ -78,7 +80,7 @@ function EditForm({ habit: current }: { habit: Habit }) {
       {!avoid && (
         <div>
           <FrequencyField schedule={draft.schedule} error={errors.schedule} onChange={(next) => set({ schedule: next })} />
-          {draft.schedule !== schedule && <p className={`muted ${styles.note}`}>Streaks are counted again by the new rule. Your history stays.</p>}
+          {draft.schedule !== schedule && <p className={`muted ${styles.note}`}>This starts today. Earlier days keep the old rule.</p>}
         </div>
       )}
       <FieldGroup title={avoid ? 'Category' : 'Cue and category'}>

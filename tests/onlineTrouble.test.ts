@@ -164,7 +164,7 @@ describe.skipIf(!hasServer)('online backup, when things go wrong', () => {
     const [a, b] = await two();
     const stale = (await a.contents()).habits[0]!;
     await b.service.delete(habit()); await b.sync(); await a.sync();
-    await expect(a.service.edit(stale, { ...stale, name: 'Lift' })).rejects.toThrow('no longer exists');
+    await expect(a.service.edit(stale, { ...stale, name: 'Lift' }, d('2026-12-24'))).rejects.toThrow('no longer exists');
     await a.sync(); await b.sync();
     expect(await names(b)).toEqual([]);
   });
@@ -265,8 +265,17 @@ describe.skipIf(!hasServer)('online backup, when things go wrong', () => {
     const [a, b] = await two();
     const opened = (await a.contents()).habits[0]!;
     await b.save({ ...opened, name: 'Lift' }); await b.sync(); await a.sync();
-    await a.service.edit(opened, { ...opened, icon: 'book' });
+    await a.service.edit(opened, { ...opened, icon: 'book' }, d('2026-12-24'));
     expect(await names(a)).toEqual(['Lift']);
+  });
+  test('the schedule a habit had before reaches the other phone, and goes again when it is changed back', async () => {
+    const [a, b] = await two();
+    const h = (await a.contents()).habits[0]!;
+    await a.service.edit(h, { ...h, schedule: { type: 'weekly', times: 3 } }, d('2026-12-24')); await a.sync(); await b.sync();
+    const there = (await b.contents()).habits[0]!;
+    expect(there).toMatchObject({ schedule: { type: 'weekly', times: 3 }, past: [{ schedule: h.schedule, until: '2026-12-23' }] });
+    await b.service.edit(there, { ...there, schedule: h.schedule }, d('2026-12-24')); await b.sync(); await a.sync();
+    expect((await a.contents()).habits[0]).toMatchObject({ schedule: h.schedule, past: [] });
   });
   test('a day cleared after a cut-off first download stays cleared', async () => {
     const [, , email] = await two();

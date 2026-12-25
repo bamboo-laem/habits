@@ -14,3 +14,8 @@
 .name:has(> span) { flex-shrink: 1; }
 .name > span { font-weight: 400; }
 .value { display: flex; align-items: center; justify-content: flex-end; gap: 8px; color: var(--text-2); font-size: calc(14px * var(--type)); font-variant-numeric: tabular-nums; }
+
+.switch { flex: none; width: 44px; height: 26px; border-radius: 13px; padding: 3px; background: var(--faint); transition: background 160ms; }
+.switch::before { content: ''; display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--text); transition: transform 160ms; }
+[aria-checked='true'] > .switch { background: var(--text); }
+[aria-checked='true'] > .switch::before { background: var(--bg); transform: translateX(18px); }

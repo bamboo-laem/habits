@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { usePalette } from '../../app/usePalette';
 import { plural } from '../../components/habitText';
 import { waveStyle } from '../../components/waveColor';
-import type { Habit } from '../../domain/habit';
+import { scheduleOn, type Habit } from '../../domain/habit';
 import type { LocalDate } from '../../domain/localDate';
 import type { Period } from '../../domain/period';
 import styles from './ProgressPage.module.css';
@@ -34,7 +34,8 @@ export const MarkRow = memo(function MarkRow({ habit, columns, marks, period, on
   const count = (wanted: Mark) => marks?.filter((mark) => mark === wanted).length ?? 0;
   const done = count('done');
   const skipped = count('skipped');
-  const due = habit.schedule.type === 'weekly' ? habit.schedule.times : columns.length - count('off') - skipped;
+  const schedule = scheduleOn(habit, columns.at(-1)!.day);
+  const due = schedule.type === 'weekly' ? schedule.times : columns.length - count('off') - skipped;
   const total = { week: due > 0 ? `${done}/${due}` : '', twoWeeks: null, month: String(done), year: null }[period];
   return (
     <div className={styles.line} style={waveStyle(palette, habit.wave)}>

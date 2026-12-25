@@ -42,6 +42,8 @@ Imports point one way. `tests/architecture.test.ts` fails if they do not.
 - **Settings:** a row in `src/pages/Settings/SettingsPage.tsx`, and a sheet of its own that the row opens.
 - **Starter habits:** `src/components/starterHabits.ts`
 - **Streak and skip rules:** `src/domain/stats.ts` and `src/domain/due.ts`, with tests in `tests/stats.test.ts` and `tests/skip.test.ts`
+- **Changing how often:** `src/domain/schedule.ts` keeps the schedule from before, and `scheduleOn` in `src/domain/habit.ts` finds the one for a day. Never read `habit.schedule` for a day in the past
+- **Sounds:** `src/components/sound`. `glow.ts` has the notes, `synth.ts` what they are made with, and `player.ts` when a phone lets them play. No audio files. Test on a real iPhone, because WebKit in the tests has no Web Audio
 - **Quick amounts:** `src/domain/quickAmounts.ts` chooses the numbers on the buttons
 - **Habits to avoid:** `src/domain/avoid.ts`, with tests in `tests/avoid.test.ts`
 - **Saved fields:** add a new `version()` in `src/data/dexieHabitRepository.ts`, raise `BACKUP_VERSION`, and handle old files in `src/application/backup.ts`

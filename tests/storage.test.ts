@@ -51,7 +51,7 @@ test('additions at the same moment all count', async () => {
 });
 test('editing cannot change the kind', async () => {
   const h = await add();
-  await service.edit(h, { ...h, name: 'Lift', kind: 'amount', unit: 'kg' });
+  await service.edit(h, { ...h, name: 'Lift', kind: 'amount', unit: 'kg' }, today);
   expect((await repo.readAll()).habits[0]).toMatchObject({ name: 'Lift', kind: 'check' });
 });
 test('deleting removes only that habit and its history', async () => {
@@ -107,7 +107,7 @@ test('bad backups are refused', () => {
   expect(() => readBackup(file({ categories: [category, category] }))).toThrow('category twice');
   expect(() => readBackup(file({ entries: [{ ...entry, skipped: true }] }))).toThrow('entries.0');
   expect(() => readBackup(file({ entries: [{ ...entry, value: 0 }] }))).toThrow('entries.0');
-  expect(() => readBackup(file({ version: 5 }))).toThrow('version');
+  expect(() => readBackup(file({ version: 6 }))).toThrow('version');
 });
 test('every backup the app writes can be read again', () => {
   const orphan = { habitId: 'gone', date: today, value: 1, target: 1 };
@@ -129,11 +129,11 @@ test('habits made together or at the same moment all get their own place', async
 });
 test('a habit keeps its place unless the user moves it', async () => {
   const h = await add({ wave: 0.3 });
-  await service.edit(h, { ...h, name: 'Lift', wave: undefined });
+  await service.edit(h, { ...h, name: 'Lift', wave: undefined }, today);
   expect((await repo.readAll()).habits[0]).toMatchObject({ name: 'Lift', wave: 0.3 });
-  await service.edit(h, { ...h, wave: 0.7 });
+  await service.edit(h, { ...h, wave: 0.7 }, today);
   expect((await repo.readAll()).habits[0]!.wave).toBe(0.7);
-  await expect(service.edit(h, { ...h, wave: 2 })).rejects.toThrow('not valid');
+  await expect(service.edit(h, { ...h, wave: 2 }, today)).rejects.toThrow('not valid');
 });
 test('an archived habit keeps its place', async () => {
   const first = await add({ wave: undefined });
@@ -154,9 +154,9 @@ test('undo brings a deleted habit back with all its entries', async () => {
 test('a cue is trimmed, and stays when an edit leaves it out', async () => {
   const h = await add({ cue: ' After breakfast ', categoryId: 'c1' });
   expect(h).toMatchObject({ cue: 'After breakfast', categoryId: 'c1' });
-  await service.edit(h, { ...h, cue: undefined, categoryId: undefined });
+  await service.edit(h, { ...h, cue: undefined, categoryId: undefined }, today);
   expect((await repo.readAll()).habits[0]).toMatchObject({ cue: 'After breakfast', categoryId: 'c1' });
-  await service.edit(h, { ...h, cue: '', categoryId: null });
+  await service.edit(h, { ...h, cue: '', categoryId: null }, today);
   expect((await repo.readAll()).habits[0]).toMatchObject({ cue: '', categoryId: null });
-  await expect(service.edit(h, { ...h, cue: 'x'.repeat(61) })).rejects.toThrow('not valid');
+  await expect(service.edit(h, { ...h, cue: 'x'.repeat(61) }, today)).rejects.toThrow('not valid');
 });

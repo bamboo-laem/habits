@@ -8,6 +8,12 @@ export type Schedule =
   | { type: 'weekdays'; days: Weekday[] }
   | { type: 'weekly'; times: number };
 
+/** A schedule from before a change, with the last day on which it held. */
+export interface PastSchedule {
+  schedule: Schedule;
+  until: LocalDate;
+}
+
 /** The part of a habit the user chooses. */
 export interface HabitDraft {
   name: string;
@@ -36,6 +42,8 @@ export interface Habit extends HabitDraft {
   categoryId: string | null;
   cue: string;
   createdOn: LocalDate;
+  /** Oldest first. Left out by a habit whose schedule never changed. */
+  past?: PastSchedule[] | undefined;
   order: number;
   archived: boolean;
 }
@@ -84,8 +92,18 @@ export const weekGoal = (times: number, log: HabitLog, week: LocalDate) =>
   Math.round((times * (7 - skippedBetween(log, week, addDays(week, 6)))) / 7);
 
 /** "N times a week" habits can be done on any day, so every day is due. */
-export const isDue = ({ schedule }: Pick<Habit, 'schedule'>, date: LocalDate) =>
-  schedule.type !== 'weekdays' || schedule.days.includes(weekdayOf(date));
+const isDueBy = (schedule: Schedule, date: LocalDate) => schedule.type !== 'weekdays' || schedule.days.includes(weekdayOf(date));
+
+type Scheduled = Pick<Habit, 'schedule' | 'past'>;
+
+/** The schedule that held on a day, so that a change leaves the days before it alone. */
+export const scheduleOn = ({ schedule, past }: Scheduled, date: LocalDate) => past?.find(({ until }) => date <= until)?.schedule ?? schedule;
+
+export const isDue = (habit: Scheduled, date: LocalDate) => isDueBy(scheduleOn(habit, date), date);
+
+/** What was done on the day of a change still counts if the schedule that just ended asked for it. */
+export const isDueOrWas = (habit: Scheduled, date: LocalDate) =>
+  isDue(habit, date) || !!habit.past?.some(({ schedule, until }) => addDays(until, 1) === date && isDueBy(schedule, date));
 
 /** Entries can be backfilled to before the habit was created. A skipped day does not start a habit. */
 export function startDate(habit: Habit, log: HabitLog): LocalDate {

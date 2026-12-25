@@ -1,4 +1,4 @@
-import { doneBetween, EMPTY_LOG, isDone, isDue, isSkipped, weekGoal, type Habit, type HabitLog, type Logs } from './habit';
+import { doneBetween, EMPTY_LOG, isDone, isDue, isSkipped, scheduleOn, weekGoal, type Habit, type HabitLog, type Logs } from './habit';
 import { addDays, startOfWeek, type LocalDate, type WeekStart } from './localDate';
 
 /** The habits to show for a day. Skipped ones are not due, so a day can be fully done without them. */
@@ -10,9 +10,10 @@ export interface DayHabits {
 
 function isExpected(habit: Habit, log: HabitLog, date: LocalDate, weekStart: WeekStart): boolean {
   if (date < habit.createdOn && !log.has(date)) return false;
-  if (habit.schedule.type !== 'weekly' || isSkipped(log.get(date))) return isDue(habit, date);
+  const schedule = scheduleOn(habit, date);
+  if (schedule.type !== 'weekly' || isSkipped(log.get(date))) return isDue(habit, date);
   const week = startOfWeek(date, weekStart);
-  return isDone(log.get(date)) || doneBetween(log, week, addDays(date, -1)) < weekGoal(habit.schedule.times, log, week);
+  return isDone(log.get(date)) || doneBetween(log, week, addDays(date, -1)) < weekGoal(schedule.times, log, week);
 }
 
 /**

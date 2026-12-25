@@ -84,8 +84,8 @@ describe('saving', () => {
     await service.create([draft, { ...draft, name: 'Gym', avoid: undefined }], today);
     const [first, second] = await firstOf(repo.watchHabits);
     expect(second).not.toHaveProperty('avoid');
-    await service.edit(first!, { ...draft, name: 'No sweets', avoid: undefined });
-    await service.edit(second!, { ...draft, name: 'Gym again' });
+    await service.edit(first!, { ...draft, name: 'No sweets', avoid: undefined }, today);
+    await service.edit(second!, { ...draft, name: 'Gym again' }, today);
     const after = await firstOf(repo.watchHabits);
     expect(after[0]).toMatchObject({ name: 'No sweets', avoid: true });
     expect(after[1]!.avoid).toBeUndefined();
@@ -99,7 +99,7 @@ describe('saving', () => {
   test('backups, files from before it, and the online backup all keep what it is', () => {
     const saved = { habits: [avoided, habit({ id: 'x' })], entries: [...logOf('2026-12-03').values()], categories: [] };
     const text = writeBackup(saved, new Date());
-    expect(JSON.parse(text)).toMatchObject({ version: 4 });
+    expect(JSON.parse(text)).toMatchObject({ version: 5 });
     expect(readBackup(text)).toEqual(saved);
     const older = { ...saved, habits: [habit()] };
     expect(readBackup(JSON.stringify({ app: 'habit-tracker', version: 3, exportedAt: '', ...older }))).toEqual(older);

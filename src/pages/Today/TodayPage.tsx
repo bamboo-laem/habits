@@ -11,6 +11,7 @@ import type { TodayState } from '../../components/dayState';
 import { Light } from '../../components/light/Light';
 import { byWave } from '../../components/light/lines';
 import { PageHeader } from '../../components/PageHeader';
+import { useDaySound } from '../../components/sound/useDaySound';
 import { waveColor } from '../../components/waveColor';
 import { habitsOn } from '../../domain/due';
 import { isDone, progress, type Logs } from '../../domain/habit';
@@ -52,12 +53,13 @@ export function TodayPage() {
   }, [isShown, state]);
 
   const openAmount = useCallback((id: string) => setAmountOf(id), []);
-  if (!isLoaded) return null;
+  const entryOf = (id: string) => logs?.get(id)?.get(day);
+  const shown = isLoaded ? habitsOn(habits, logs, day, weekStart) : null;
+  const due = shown?.due ?? [];
+  useDaySound(day, new Map(due.map(({ id }) => [id, isDone(entryOf(id))])));
+  if (!isLoaded || !shown) return null;
 
-  const shown = habitsOn(habits, logs, day, weekStart);
-  const { due } = shown;
   const dueIds = new Set(due.map(({ id }) => id));
-  const entryOf = (id: string) => logs.get(id)?.get(day);
   const left = due.filter(({ id }) => !isDone(entryOf(id))).length;
   const counting = habits.find(({ id }) => id === amountOf);
 

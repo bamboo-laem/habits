@@ -23,6 +23,7 @@ export interface Settings {
   /** The stops of the user's own palette, or null until there is one. */
   ownColors: string[] | null;
   textSize: TextSize;
+  sound: boolean;
   /** What Progress shows. */
   period: Period;
   /** The keys of the sections that are folded on Today. */
@@ -31,7 +32,7 @@ export interface Settings {
 }
 
 const KEY = 'habit-tracker.settings';
-const DEFAULTS: Settings = { weekStart: 1, lastBackup: null, known: null, palette: 'spectrum', ownColors: null, textSize: 'small', period: 'twoWeeks', collapsed: [], pendingCode: null };
+const DEFAULTS: Settings = { weekStart: 1, lastBackup: null, known: null, palette: 'spectrum', ownColors: null, textSize: 'small', sound: true, period: 'twoWeeks', collapsed: [], pendingCode: null };
 
 function load(): Settings {
   try {

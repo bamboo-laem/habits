@@ -8,7 +8,7 @@ are always calculated from entries. Each entry keeps the target it had that day.
 
 ## Consequences
 A check-in at 23:59 stays on its day, and a streak cannot disagree with the calendar. Raising a target leaves past
-days alone. Changing a schedule does recalculate past streaks, because old schedules are not kept.
+days alone, and so does changing a schedule since [0011](0011-keep-the-schedules-a-habit-had.md).
 
 ## Considered options
 - **UTC timestamps**: rejected because late check-ins can land on the wrong day.

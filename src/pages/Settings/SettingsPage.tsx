@@ -5,9 +5,10 @@ import { useCategories, useHabits } from '../../app/AppContext';
 import { useOnline } from '../../app/useOnline';
 import { usePalette } from '../../app/usePalette';
 import { usePlaces, type SettingsSheet } from '../../app/usePlaces';
-import { useSettings } from '../../app/useSettings';
+import { saveSettings, useSettings } from '../../app/useSettings';
 import { onlineSummary } from '../../components/online/onlineText';
 import { byWave } from '../../components/light/lines';
+import { playTick } from '../../components/sound/player';
 import { ArchivedSheet } from './ArchivedSheet';
 import { BackupSheet } from './BackupSheet';
 import { CategoriesSheet } from './CategoriesSheet';
@@ -15,7 +16,7 @@ import { ColorsSheet } from './ColorsSheet';
 import { CopiesSheet } from './CopiesSheet';
 import { EmailBackupSheet } from './EmailBackupSheet';
 import { PaletteStrip } from './PaletteStrip';
-import { Row } from './Row';
+import { Row, SwitchRow } from './Row';
 import styles from './SettingsPage.module.css';
 import { SkipDaysSheet } from './SkipDaysSheet';
 import { TEXT_SIZES, TextSizeSheet } from './TextSizeSheet';
@@ -26,7 +27,7 @@ const labelOf = <T,>(options: { value: T; label: string }[], value: T) => option
 
 /** Everything that can be set, on one screen. A tap on a row opens it. */
 export function SettingsPage() {
-  const { weekStart, textSize, lastBackup } = useSettings();
+  const { weekStart, textSize, sound, lastBackup } = useSettings();
   const { leaveSettings, settingsCameFrom, settingsSheet } = usePlaces();
   const palette = usePalette();
   const categories = useCategories() ?? [];
@@ -38,6 +39,11 @@ export function SettingsPage() {
   const archived = habits.filter((habit) => habit.archived);
   const opens = (sheet: SettingsSheet) => () => setOpen(sheet);
   const close = () => setOpen(null);
+  function changeSound(isOn: boolean) {
+    saveSettings({ sound: isOn });
+    // Lets the user hear what was switched on.
+    if (isOn) playTick(3);
+  }
 
   return (
     <main className={`page ${styles.page}`}>
@@ -48,9 +54,10 @@ export function SettingsPage() {
         <h1>Settings</h1>
       </header>
 
-      <Group title="Look">
+      <Group title="Look and sound">
         <Row name="Colors" value={<><PaletteStrip palette={palette} />{palette.name}</>} onOpen={opens('colors')} />
         <Row name="Text size" value={labelOf(TEXT_SIZES, textSize)} onOpen={opens('text')} />
+        <SwitchRow name="Sounds" isOn={sound} onChange={changeSound} />
       </Group>
       <Group title="Habits">
         <Row name="Categories" value={categories.length || 'None yet'} onOpen={opens('categories')} />

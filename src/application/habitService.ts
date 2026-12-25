@@ -1,6 +1,7 @@
 import { isDone, isDue, isSkipped, validateDraft, type Entry, type Habit, type HabitDraft } from '../domain/habit';
 import { eachDay, type LocalDate } from '../domain/localDate';
 import { same } from '../domain/same';
+import { withSchedule } from '../domain/schedule';
 import { isWave, waveForNewHabit } from '../domain/spectrum';
 import type { HabitRepository, HabitsWithEntries } from './ports';
 import type { SafetyService } from './safetyService';
@@ -71,9 +72,10 @@ export class HabitService {
     return added.map((h) => h.id);
   }
 
-  async edit(habit: Habit, draft: HabitDraft) {
+  /** A new schedule holds from today on. */
+  async edit(habit: Habit, draft: HabitDraft, today: LocalDate) {
     // Entries mean different things for each kind, and for something to avoid, so an existing habit stays what it is.
-    await this.change(habit, { ...clean({ ...draft, kind: habit.kind, avoid: habit.avoid }), ...optional(draft, habit) });
+    await this.change(habit, { ...clean({ ...draft, kind: habit.kind, avoid: habit.avoid }), ...optional(draft, habit) }, today);
   }
 
   async setArchived(habit: Habit, archived: boolean) {
@@ -81,9 +83,10 @@ export class HabitService {
   }
 
   /** Saves only what differs from the habit as the user saw it. The rest may have changed on another device since. */
-  private async change(seen: Habit, next: Partial<Habit>) {
-    const changed = Object.fromEntries(Object.entries(next).filter(([field, value]) => !same(value, seen[field as keyof Habit]))) as Partial<Habit>;
-    await this.repository.changeHabit(seen.id, (current) => ({ ...current, ...changed }));
+  private async change(seen: Habit, next: Partial<Habit>, today: LocalDate) {
+    const { schedule, ...changed } = Object.fromEntries(Object.entries(next).filter(([field, value]) => !same(value, seen[field as keyof Habit]))) as Partial<Habit>;
+    await this.repository.changeHabit(seen.id, (current) =>
+      ({ ...(schedule ? withSchedule(current, schedule, today) : current), ...changed }));
   }
 
   /** Resolves to what undoDelete needs to bring the habit back. */

@@ -11,6 +11,11 @@ const date = z.string().refine(isLocalDate);
 const positive = z.number().positive();
 const weekday = z.number().int().min(0).max(6).transform((n) => n as Weekday);
 
+const schedule = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('daily') }),
+  z.object({ type: z.literal('weekdays'), days: z.array(weekday).min(1) }),
+  z.object({ type: z.literal('weekly'), times: z.number().int().min(1).max(7) }),
+]);
 const shared = {
   id: z.string().min(1),
   name: z.string().min(1),
@@ -19,11 +24,7 @@ const shared = {
   unit: z.string(),
   target: positive,
   step: positive,
-  schedule: z.discriminatedUnion('type', [
-    z.object({ type: z.literal('daily') }),
-    z.object({ type: z.literal('weekdays'), days: z.array(weekday).min(1) }),
-    z.object({ type: z.literal('weekly'), times: z.number().int().min(1).max(7) }),
-  ]),
+  schedule,
   display: z.enum(HABIT_DISPLAYS),
   createdOn: date,
   order: z.number(),
@@ -31,7 +32,8 @@ const shared = {
 };
 const habitV2 = z.object({ ...shared, wave: z.number().min(0).max(1) }) satisfies z.ZodType<HabitV2>;
 const habitV3 = habitV2.extend({ categoryId: z.string().nullable(), cue: z.string() });
-const habit = habitV3.extend({ avoid: z.literal(true).optional() }) satisfies z.ZodType<Habit>;
+const habitV4 = habitV3.extend({ avoid: z.literal(true).optional() });
+const habit = habitV4.extend({ past: z.array(z.object({ schedule, until: date })).optional() }) satisfies z.ZodType<Habit>;
 const habitV1 = z.object({ ...shared, color: z.enum(COLORS_V1) }) satisfies z.ZodType<HabitV1>;
 
 const category = z.object({ id: z.string().min(1), name: z.string().min(1), order: z.number() }) satisfies z.ZodType<Category>;
@@ -56,14 +58,15 @@ const backup = z.discriminatedUnion('version', [
   z.object({ ...file, version: z.literal(1), habits: z.array(habitV1), entries: z.array(logged) }),
   z.object({ ...file, version: z.literal(2), habits: z.array(habitV2), entries: z.array(logged) }),
   z.object({ ...file, version: z.literal(3), habits: z.array(habitV3), entries: z.array(entry), categories: z.array(category) }),
+  z.object({ ...file, version: z.literal(4), habits: z.array(habitV4), entries: z.array(entry), categories: z.array(category) }),
   z.object({ ...file, version: z.literal(BACKUP_VERSION), habits: z.array(habit), entries: z.array(entry), categories: z.array(category) }),
 ]);
 
 type BackupFile = z.infer<typeof backup>;
 
 function toSnapshot(data: BackupFile): Snapshot {
-  // Version 4 added habits to avoid. The ones before it need no change.
-  if (data.version === 3 || data.version === BACKUP_VERSION) return { habits: data.habits, entries: data.entries, categories: data.categories };
+  // Versions 4 and 5 only added what a habit can have. The ones before need no change.
+  if (data.version >= 3 && 'categories' in data) return { habits: data.habits, entries: data.entries, categories: data.categories };
   const habits = data.version === 1 ? habitsFromVersion1(data.habits) : data.habits;
   return { habits: habitsFromVersion2(habits), entries: data.entries, categories: [] };
 }

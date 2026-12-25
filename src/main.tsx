@@ -13,6 +13,7 @@ import { CategoryService } from './application/categoryService';
 import { HabitService } from './application/habitService';
 import { OnlineBackup } from './application/online/onlineBackup';
 import { SafetyService } from './application/safetyService';
+import { prepareSound } from './components/sound/player';
 import { ToastProvider } from './components/Toast';
 import { DexieHabitRepository } from './data/dexieHabitRepository';
 import { DexieOnlineStore } from './data/dexieOnlineStore';
@@ -40,6 +41,7 @@ const online = address
   : null;
 
 applyTextSize();
+prepareSound();
 
 // Asks the browser not to clear habits when the device runs low on space.
 void navigator.storage?.persist?.();

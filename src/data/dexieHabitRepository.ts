@@ -29,6 +29,8 @@ class HabitDatabase extends Dexie {
     });
     // Habits can be something to avoid. No row changes, but older versions of the app would misread the new ones.
     this.version(4).stores({});
+    // Habits can keep the schedules they had before. No row changes here either.
+    this.version(5).stores({});
   }
 }
 
