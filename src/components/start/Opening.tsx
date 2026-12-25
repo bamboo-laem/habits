@@ -4,9 +4,11 @@ import { prefersCalm } from '../prefersCalm';
 import styles from './Opening.module.css';
 
 const LINES = Array.from({ length: 8 }, (_, i) => ({ id: `${i}`, wave: i / 7, share: 1, off: false }));
-/** Until the whole spectrum has shone for a moment. */
-const PLAYS_MS = 1600;
-const FADES_MS = 300;
+/** The lines have joined after about 2.5 seconds. The rest is time to look at it. */
+const PLAYS_MS = 3600;
+/** The light comes closer and goes dark, and only then does the app appear. After a tap it is simply gone. */
+const LEAVES_MS = 900;
+const SKIPS_MS = 220;
 
 /**
  * Covers the app while it starts: the lines light up one by one and join into the whole spectrum, as on a day when
@@ -15,6 +17,7 @@ const FADES_MS = 300;
 export function Opening({ isReady }: { isReady: boolean }) {
   const [played, setPlayed] = useState(prefersCalm);
   const [gone, setGone] = useState(prefersCalm);
+  const [skipped, setSkipped] = useState(false);
   const cover = useRef<HTMLDivElement>(null);
   const isOver = played && isReady;
 
@@ -25,15 +28,21 @@ export function Opening({ isReady }: { isReady: boolean }) {
   useEffect(() => {
     if (!isOver || gone) return;
     // A timer rather than the end of the animation, which a phone may never report. The cover must always go.
-    cover.current!.animate({ opacity: [1, 0] }, { duration: FADES_MS, easing: 'ease-out', fill: 'forwards' });
-    const timer = setTimeout(() => setGone(true), FADES_MS);
+    const duration = skipped ? SKIPS_MS : LEAVES_MS;
+    cover.current!.animate({ opacity: skipped ? [1, 0] : [1, 1, 0], offset: skipped ? [0, 1] : [0, 0.62, 1] }, { duration, fill: 'forwards' });
+    if (!skipped) {
+      cover.current!.firstElementChild!.animate({ opacity: [1, 0], scale: ['1', '1.25'] }, { duration: duration * 0.6, easing: 'ease-in', fill: 'forwards' });
+    }
+    const timer = setTimeout(() => setGone(true), duration);
     return () => clearTimeout(timer);
-  }, [isOver, gone]);
+  }, [isOver, gone, skipped]);
 
   return !gone && (
-    <div ref={cover} className={styles.cover} data-opening aria-hidden onClick={() => setPlayed(true)}>
-      <Light className={styles.light} lines={LINES} full isOpening />
-      <p className={styles.name}>Habits</p>
+    <div ref={cover} className={styles.cover} data-opening aria-hidden onClick={() => { setSkipped(true); setPlayed(true); }}>
+      <div className={styles.scene}>
+        <Light className={styles.light} lines={LINES} full isOpening />
+        <p className={styles.name}>Habits</p>
+      </div>
     </div>
   );
 }

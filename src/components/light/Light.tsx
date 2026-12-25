@@ -30,8 +30,8 @@ interface Props {
   className?: string | undefined;
 }
 
-/** On the opening, the joining starts as the last of its lines lights up, and is quicker. Light.module.css lights them. */
-const OPENING = { wait: 400, pace: 0.65 };
+/** On the opening, the joining starts as the last of its lines lights up. Light.module.css lights them. */
+const OPENING = { wait: 850, pace: 1.1 };
 
 export function Light({ lines, full, scene, palette: given, isOpening = false, className = '' }: Props) {
   const chosen = usePalette();

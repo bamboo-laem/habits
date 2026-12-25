@@ -1,4 +1,8 @@
-.cover { position: fixed; z-index: 10; inset: 0; display: grid; align-content: center; gap: 14px; background: var(--bg); will-change: opacity; }
-.light { width: 100%; max-width: var(--column); height: 170px; margin: 0 auto; }
-.name { text-align: center; font-size: 30px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; animation: show 420ms 120ms ease-out backwards; }
+.cover { position: fixed; z-index: 10; inset: 0; display: grid; align-content: center; overflow: clip; background: var(--bg); will-change: opacity; }
+/* The light and the name drift closer as one, all the while. It ends at full size, where text is sharpest. */
+.scene { display: grid; gap: 14px; animation: drift 4500ms cubic-bezier(0.3, 0.2, 0.5, 1) both; }
+/* Wider than the screen, so that its ends stay out of sight while the scene is still small. */
+.light { width: 110%; max-width: calc(var(--column) * 1.1); height: 180px; margin: 0 -5%; justify-self: center; }
+.name { text-align: center; font-size: 30px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; animation: show 1000ms 1700ms ease-out backwards; }
 @keyframes show { from { opacity: 0; } }
+@keyframes drift { from { transform: scale(0.91); } }

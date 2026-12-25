@@ -7,7 +7,7 @@ const add = (page: Page) => page.getByRole('button', { name: 'Use it in this bro
 test('the opening shows, ends by itself, and lets the app through', async ({ page }) => {
   await page.goto('./');
   await expect(cover(page)).toContainText('Habits');
-  await expect(cover(page)).toHaveCount(0, { timeout: 6000 });
+  await expect(cover(page)).toHaveCount(0, { timeout: 10_000 });
   await add(page).click();
   await expect(page.getByRole('button', { name: 'Add your first habit' })).toBeVisible();
   // Moving around does not bring it back.
