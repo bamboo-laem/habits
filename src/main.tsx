@@ -1,3 +1,6 @@
+// First, so that the styles of each part can overrule them.
+import './theme/tokens.css';
+import './theme/base.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createHashRouter, Navigate } from 'react-router';
@@ -18,8 +21,6 @@ import { HttpBackupServer } from './data/httpBackupServer';
 import { ProgressPage } from './pages/Progress/ProgressPage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
 import { TodayPage } from './pages/Today/TodayPage';
-import './theme/tokens.css';
-import './theme/base.css';
 
 // The composition root: the one place that picks concrete classes.
 const copies = new DexieSafetyCopies();

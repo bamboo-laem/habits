@@ -13,7 +13,8 @@ export const sectionName = (category: Category | null) => category?.name ?? 'No 
 export const weekdayName = (weekday: Weekday, style: 'long' | 'short' | 'narrow') =>
   formatDate(localDate(`2023-01-0${weekday + 1}`), { weekday: style });
 
-export function scheduleText({ schedule }: Pick<Habit, 'schedule'>): string {
+export function scheduleText({ schedule, avoid }: Pick<Habit, 'schedule' | 'avoid'>): string {
+  if (avoid) return 'Kept every day, unless you slip';
   if (schedule.type === 'daily') return 'Every day';
   if (schedule.type === 'weekly') return `${plural(schedule.times, 'time')} a week`;
   return [...schedule.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((day) => weekdayName(day, 'short')).join(', ');

@@ -4,7 +4,7 @@ import { isSkipped, type Entry } from '../domain/habit';
 // Apart from readBackup, whose checks bring in a large library that is not needed to start the app.
 
 /** Rises together with the version of the database, so old rows can be written out as they are. */
-export const BACKUP_VERSION = 3;
+export const BACKUP_VERSION = 4;
 
 export interface Saved {
   habits: { id: string }[];

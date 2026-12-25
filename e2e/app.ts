@@ -1,4 +1,4 @@
-import { test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Page } from '@playwright/test';
 
 /** Opens the app as if from the Home Screen. In a tab, an iPhone is asked to install it first. */
 export const test = base.extend({
@@ -13,7 +13,7 @@ export const test = base.extend({
     await provide(page);
   },
 });
-export { expect } from '@playwright/test';
+export { expect };
 
 export async function addIdea(page: Page, name: string) {
   await page.getByRole('button', { name: /^Add (a|your first) habit$/ }).first().click();
@@ -26,11 +26,15 @@ export async function addIdea(page: Page, name: string) {
 export const openRow = (page: Page, name: string) => page.getByRole('main').getByRole('button', { name: new RegExp(`^${name}`) }).click();
 
 export async function closeSheets(page: Page) {
-  while (await page.getByRole('dialog').count() > 0) {
-    await page.getByRole('dialog').last().getByRole('button', { name: 'Close' }).click();
-    await page.waitForTimeout(400);
-  }
+  const dialogs = page.getByRole('dialog');
+  // One that is already on its way out may be gone before it can be tapped.
+  await expect(async () => {
+    if (await dialogs.count() > 0) await dialogs.last().getByRole('button', { name: 'Close' }).click({ timeout: 1000 });
+    await expect(dialogs).toHaveCount(0, { timeout: 600 });
+  }).toPass({ timeout: 20_000 });
 }
 
+/** The number of an amount, which opens it. */
+export const amountOf = (page: Page, name: string) => page.getByRole('button', { name: `Set the amount for ${name}, ` });
 /** The button that logs a habit. */
 export const lamp = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name}, `) });

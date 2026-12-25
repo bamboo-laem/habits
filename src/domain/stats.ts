@@ -1,3 +1,4 @@
+import { isSlip } from './avoid';
 import { doneBetween, isDone, isDue, isSkipped, startDate, weekGoal, type Habit, type HabitLog } from './habit';
 import { addDays, daysBetween, eachDay, startOfWeek, weekdayOf, weekdaysFrom, type LocalDate, type Weekday, type WeekStart } from './localDate';
 
@@ -26,7 +27,7 @@ function outcomes(habit: Habit, log: HabitLog, start: LocalDate, today: LocalDat
   if (schedule.type !== 'weekly') {
     return eachDay(start, today)
       .filter((day) => isDue(habit, day) && !isSkipped(log.get(day)))
-      .map((day) => (isDone(log.get(day)) ? 'kept' : day === today ? 'open' : 'missed'));
+      .map((day) => (isDone(log.get(day)) ? 'kept' : day === today && !isSlip(log.get(day)) ? 'open' : 'missed'));
   }
 
   const result: Outcome[] = [];
@@ -104,7 +105,7 @@ export function weekdayCounts(habit: Habit, log: HabitLog, today: LocalDate, wee
   const byWeekday = new Map(counts.map((count) => [count.weekday, count]));
   for (const day of eachDay(startDate(habit, log), today)) {
     const done = isDone(log.get(day));
-    if (!isDue(habit, day) || isSkipped(log.get(day)) || (day === today && !done)) continue;
+    if (!isDue(habit, day) || isSkipped(log.get(day)) || (day === today && !done && !isSlip(log.get(day)))) continue;
     const count = byWeekday.get(weekdayOf(day))!;
     count.of++;
     if (done) count.done++;

@@ -1,4 +1,4 @@
-import { addIdea, expect, lamp, test } from './app';
+import { addIdea, amountOf, expect, lamp, test } from './app';
 import { madeUpBackup, restore } from './backupFile';
 
 test('add habits, log them, and find them after a reload', async ({ page }) => {
@@ -10,13 +10,14 @@ test('add habits, log them, and find them after a reload', async ({ page }) => {
   await lamp(page, 'Gym').click();
   await expect(lamp(page, 'Gym')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('1 to go')).toBeVisible();
-  await lamp(page, 'Steps').click();
-  await lamp(page, 'Steps').click();
-  await expect(lamp(page, 'Steps')).toContainText(/2.000 of 8.000 steps/);
+  await amountOf(page, 'Steps').click();
+  await page.getByRole('button', { name: /^Add 2.000 more$/ }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(amountOf(page, 'Steps')).toHaveText(/2.000 of 8.000 steps/);
 
   await page.reload();
   await expect(page.getByText('1 to go')).toBeVisible();
-  await expect(lamp(page, 'Steps')).toContainText(/2.000 of/);
+  await expect(amountOf(page, 'Steps')).toHaveText(/2.000 of/);
   await lamp(page, 'Gym').click();
   await expect(page.getByText('2 to go')).toBeVisible();
 });
@@ -48,7 +49,7 @@ test('count an amount, edit the habit, and pick its color', async ({ page }) => 
   await page.getByRole('button', { name: 'Open Reading' }).click();
   await page.getByRole('button', { name: 'Edit' }).click();
   await page.getByLabel('Name').fill('Read a book');
-  await page.getByLabel('A tap adds').fill('22,5');
+  await page.getByLabel('+ adds').fill('22,5');
   const color = page.getByLabel('Drag its line to change both');
   await color.fill('0.9');
   await page.getByRole('button', { name: 'Save' }).click();
@@ -60,13 +61,17 @@ test('count an amount, edit the habit, and pick its color', async ({ page }) => 
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await page.keyboard.press('Escape');
 
+  // One tap reaches the goal, and one more is to correct it.
   await lamp(page, 'Read a book').click();
   await expect(page.getByText('All done')).toBeVisible();
-  // A tap on a full amount opens it rather than adding more.
   await lamp(page, 'Read a book').click();
   await page.getByLabel('Amount in pages').fill('4');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
-  await expect(lamp(page, 'Read a book')).toContainText('4 of 20 pages');
+  await expect(amountOf(page, 'Read a book')).toHaveText('4 of 20 pages');
+  await lamp(page, 'Read a book').click();
+  await expect(page.getByText('All done')).toBeVisible();
+  await amountOf(page, 'Read a book').click();
+  await expect(page.getByLabel('Amount in pages')).toHaveValue('20');
 });
 
 test('fill in yesterday from its calendar, and from the days on Today', async ({ page }) => {
@@ -133,4 +138,39 @@ test('Progress steps back two weeks at a time, and a date opens its day', async 
   await page.getByRole('button', { name: `Open ${label}`, exact: true }).click();
   await expect(page.getByRole('heading', { name: title! })).toBeVisible();
   await expect(lamp(page, 'Habit 1')).toHaveAttribute('aria-pressed', 'true');
+});
+
+for (const screen of ['Today', 'Progress']) test(`the top of ${screen} is not part of what scrolls`, async ({ page }) => {
+  await restore(page, madeUpBackup(24, 20).json);
+  await page.getByRole('link', { name: screen }).click();
+  const main = page.getByRole('main');
+  const head = main.getByRole('heading', { level: 1, name: screen === 'Today' ? 'Today' : /\d/ });
+  await expect(head).toBeVisible();
+  await expect(main.getByText('Habit 24', { exact: true })).toBeAttached();
+  const before = await head.boundingBox();
+  const found = await main.evaluate((element) => {
+    const list = element.querySelector('.below')!;
+    element.scrollTop = 500;
+    list.scrollTop = 10_000;
+    return { page: element.scrollTop, list: list.scrollTop, headInList: list.contains(element.querySelector('h1')) };
+  });
+  expect(found).toMatchObject({ page: 0, headInList: false });
+  expect(found.list).toBeGreaterThan(200);
+  // Up to the very edge, there is nothing to see the list through.
+  const top = await main.evaluate((element) => {
+    const { y, height } = element.firstElementChild!.getBoundingClientRect();
+    return { y, height, list: element.querySelector('.below')!.getBoundingClientRect().y, color: getComputedStyle(element.firstElementChild!).backgroundColor };
+  });
+  expect(top).toEqual({ y: 0, height: top.list, list: top.list, color: 'rgb(0, 0, 0)' });
+  expect(await head.boundingBox()).toEqual(before);
+  await expect(main.getByText('Habit 24', { exact: true })).toBeInViewport();
+});
+
+test('on its side, the light stands beside the list', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await restore(page, madeUpBackup(12, 20).json);
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  const [light, list] = await page.getByRole('main').evaluate((main) => [...main.children].map((part) => part.getBoundingClientRect().toJSON() as DOMRect));
+  expect(list!.left).toBeGreaterThanOrEqual(light!.right);
+  expect(list!.width).toBeGreaterThan(300);
 });

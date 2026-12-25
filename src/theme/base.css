@@ -4,7 +4,7 @@
 
 *, *::before, *::after { box-sizing: border-box; min-width: 0; touch-action: pan-y; }
 [hidden] { display: none !important; }
-/* The page itself never moves or zooms. Only .page and the body of a sheet scroll, and only up and down. */
+/* The page itself never moves or zooms. Only .page, or the part below its head, and the body of a sheet scroll, and only up and down. */
 html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; }
 html { touch-action: none; }
 body {
@@ -39,6 +39,12 @@ svg { display: block; flex: none; }
   padding: calc(env(safe-area-inset-top, 0px) + 14px) var(--side) var(--bar-space);
 }
 .page > * { flex-shrink: 0; }
+/* A screen with a fixed head. Only .below scrolls, so that an iPhone's bounce cannot take the head along. */
+.page.headed { overflow: clip; padding-block: 0; }
+.page.headed > .below {
+  flex: 1 1 0; min-height: 0; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side) var(--bar-space);
+  overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; overflow-anchor: none;
+}
 .muted { color: var(--text-2); font-size: calc(13px * var(--type)); font-variant-numeric: tabular-nums; }
 .failed { margin-top: 8px; color: var(--danger); font-size: calc(13px * var(--type)); }
 

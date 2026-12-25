@@ -4,6 +4,7 @@ import { useApp } from '../app/AppContext';
 import { useToday } from '../app/useToday';
 import type { Entry, Habit } from '../domain/habit';
 import { formatDate, type LocalDate } from '../domain/localDate';
+import { quickAmounts } from '../domain/quickAmounts';
 import styles from './AmountSheet.module.css';
 import { formatNumber } from './habitText';
 import { parseNumber } from './parseNumber';
@@ -58,6 +59,12 @@ function AmountForm({ habit, date, entry, light }: Omit<Props, 'onClose'>) {
         {valid && !failed && <><span className={styles.spoken}>{formatNumber(value)} </span>of {formatNumber(target)} {habit.unit}</>}
       </p>
       <div className={styles.bar} style={{ '--light': light, '--share': valid ? Math.min(1, value / target) : 0 } as CSSProperties} />
+      <div className={styles.quick}>
+        {quickAmounts(target, habit.step).map((amount) => (
+          <button key={amount} type="button" aria-label={`Add ${formatNumber(amount)} more`} onClick={() => step(amount)}>+{formatNumber(amount)}</button>
+        ))}
+        <button type="button" onClick={() => void change(String(target))}>All {formatNumber(target)}</button>
+      </div>
       <button className={`button primary ${styles.done}`}>Done</button>
     </form>
   );

@@ -26,6 +26,8 @@ export interface HabitDraft {
   categoryId?: string | null;
   /** What it follows, such as "After breakfast". Empty for none. Left out, it does not change. */
   cue?: string;
+  /** Something not to do. Only the days on which it happened anyway are saved, and avoid.ts makes the others. */
+  avoid?: true | undefined;
 }
 
 export interface Habit extends HabitDraft {
@@ -105,6 +107,7 @@ export function validateDraft(draft: HabitDraft): DraftErrors {
   }
   if (draft.cue && draft.cue.trim().length > 60) errors.cue = 'Keep the cue to 60 characters.';
   const { schedule } = draft;
+  if (draft.avoid && (draft.kind !== 'check' || schedule.type === 'weekly')) errors.schedule = 'Something to avoid is avoided every day.';
   if (schedule.type === 'weekdays' && schedule.days.length === 0) errors.schedule = 'Pick at least one day.';
   if (schedule.type === 'weekly' && !(Number.isInteger(schedule.times) && schedule.times >= 1 && schedule.times <= 7))
     errors.schedule = 'Pick between 1 and 7 times.';

@@ -18,9 +18,9 @@ const optional = (draft: HabitDraft, otherwise: Pick<Habit, Optional>): Pick<Hab
 });
 
 function clean(draft: HabitDraft): Omit<HabitDraft, Optional> {
-  const { icon, wave, kind, schedule } = draft;
+  const { icon, wave, kind, schedule, avoid } = draft;
   if (Object.keys(validateDraft(draft)).length > 0 || (wave !== undefined && !isWave(wave))) throw new Error('This habit is not valid.');
-  const shared = { name: draft.name.trim(), icon, kind, schedule };
+  const shared = { name: draft.name.trim(), icon, kind, schedule, ...(avoid && { avoid }) };
   return kind === 'check'
     ? { ...shared, unit: '', target: 1, step: 1, display: 'grid' }
     : { ...shared, unit: draft.unit.trim(), target: draft.target, step: draft.step, display: draft.display };
@@ -72,8 +72,8 @@ export class HabitService {
   }
 
   async edit(habit: Habit, draft: HabitDraft) {
-    // Entries mean different things for each kind, so an existing habit keeps the one it has.
-    await this.change(habit, { ...clean({ ...draft, kind: habit.kind }), ...optional(draft, habit) });
+    // Entries mean different things for each kind, and for something to avoid, so an existing habit stays what it is.
+    await this.change(habit, { ...clean({ ...draft, kind: habit.kind, avoid: habit.avoid }), ...optional(draft, habit) });
   }
 
   async setArchived(habit: Habit, archived: boolean) {
@@ -96,13 +96,16 @@ export class HabitService {
     await this.repository.putBack(removed);
   }
 
+  /** Of something to avoid, this saves or takes back a slip. A skipped day goes back to one without a slip. */
   toggle(habit: Habit, date: LocalDate) {
     return this.changeDay(habit.id, date, (current) =>
-      isDone(current) ? null : { habitId: habit.id, date, value: habit.target, target: habit.target });
+      isDone(current) || (habit.avoid && isSkipped(current)) ? null : { habitId: habit.id, date, value: habit.target, target: habit.target });
   }
 
-  addStep(habit: Habit, date: LocalDate) {
-    return this.changeDay(habit.id, date, (current) => amountEntry(habit, date, (current?.value ?? 0) + habit.step, current));
+  /** Reaches the goal of an amount at once. More than the goal stays as it is. */
+  finish(habit: Habit, date: LocalDate) {
+    return this.changeDay(habit.id, date, (current) =>
+      isDone(current) ? current : amountEntry(habit, date, current?.target ?? habit.target, current));
   }
 
   async setAmount(habit: Habit, date: LocalDate, value: number) {

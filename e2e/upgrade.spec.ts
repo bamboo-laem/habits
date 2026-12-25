@@ -1,5 +1,5 @@
 import { addDays, eachDay, localDateOf } from '../src/domain/localDate';
-import { expect, lamp, test } from './app';
+import { amountOf, expect, lamp, test } from './app';
 
 /** Runs in the page. Saves a database as version 1 of the app did, without the help of any of its code. */
 function saveVersion1({ days }: { days: number }) {
@@ -94,7 +94,7 @@ test('the released version 2 is all there after the update, and the new features
   await page.evaluate(() => localStorage.setItem('habit-tracker.settings', JSON.stringify({ weekStart: 0, lastBackup: null, known: null })));
   await page.goto('./');
   await expect(lamp(page, 'Kept')).toContainText('300 days in a row');
-  await expect(lamp(page, 'Pages')).toContainText('0 of 20 pages');
+  await expect(amountOf(page, 'Pages')).toHaveText('0 of 20 pages');
   await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(0);
   expect(await page.evaluate(countRows, ['habit-tracker', 'entries'] as const)).toBe(570);
   expect(await page.evaluate(countRows, ['habit-tracker-copies', 'texts'] as const)).toBe(1);

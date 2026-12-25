@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { addIdea, closeSheets, expect, lamp, openRow, test } from './app';
+import { addIdea, amountOf, closeSheets, expect, lamp, openRow, test } from './app';
 import { madeUpBackup, restore } from './backupFile';
 
 const inProgress = (page: Page) => page.getByRole('main', { name: 'Progress' });
@@ -175,6 +175,6 @@ test('skip several days at once from Settings, and undo it', async ({ page }) =>
   await skipToday(['Habit 2', 'Habit 3']);
   await page.getByRole('link', { name: 'Back to Today' }).click();
   await expect(lamp(page, 'Habit 2')).toContainText('Skipped');
-  await expect(lamp(page, 'Habit 3')).toContainText('Skipped');
+  await expect(amountOf(page, 'Habit 3')).toHaveText('Skipped');
   await expect(page.getByText('1 to go')).toBeVisible();
 });

@@ -31,7 +31,7 @@ export function TodayPage() {
   const palette = usePalette();
   const state = useLocation().state as TodayState | null;
   const [amountOf, setAmountOf] = useState<string | null>(null);
-  const page = useRef<HTMLElement>(null);
+  const page = useRef<HTMLDivElement>(null);
   const habits = useMemo(() => byWave((all ?? []).filter((habit) => !habit.archived)), [all]);
 
   const navigate = useNavigate();
@@ -62,7 +62,7 @@ export function TodayPage() {
   const counting = habits.find(({ id }) => id === amountOf);
 
   return (
-    <main ref={page} className={`page ${styles.today}`}>
+    <main className={`page headed ${styles.today}`}>
       <div className={styles.top}>
         <Light className={styles.light} scene={`${day} ${due.length}`} full={due.length > 0 && left === 0}
           lines={habits.map(({ id, wave }) => ({ id, wave, share: progress(entryOf(id)), off: !dueIds.has(id) }))} />
@@ -72,7 +72,7 @@ export function TodayPage() {
         </PageHeader>
         <DayStrip habits={habits} day={chosen} today={today} weekStart={weekStart} onPick={pick} />
       </div>
-      <div>
+      <div ref={page} className="below">
         {habits.length === 0 && <p className={styles.none}>All your habits are archived. Add a new one, or restore one in Settings.</p>}
         {habits.length > 0 && habits.every(({ createdOn }) => createdOn > day) && due.length === 0 && (
           <p className={styles.none}>Your habits start later. To fill in this day, open a habit on Today and tap the day in its calendar.</p>

@@ -6,7 +6,7 @@ import { dataState } from '../src/application/dataState';
 import type { CopyInfo } from '../src/application/ports';
 import { copiesToDrop } from '../src/application/safetyCopy';
 import { addDays, localDateOf } from '../src/domain/localDate';
-import { d, habit, openApp } from './helpers';
+import { addStep, d, habit, openApp } from './helpers';
 
 const today = d('2026-12-24');
 
@@ -130,10 +130,10 @@ describe('a connection that iOS closed', () => {
   }
 
   test.each(['before', 'after'] as const)('a step counts once when it is lost %s saving', async (when) => {
-    const { repo, service, db, h } = await appWithHabit();
-    await service.addStep(h, today);
+    const { repo, db, h } = await appWithHabit();
+    await addStep(repo, h, today);
     loseNext(db, when);
-    await service.addStep(h, today);
+    await addStep(repo, h, today);
     expect((await repo.readAll()).entries.find((e) => e.date === today)!.value).toBe(10);
   });
   test('a new habit is made once and a deleted one can still come back', async () => {
@@ -150,19 +150,19 @@ describe('a connection that iOS closed', () => {
     expect(await repo.readAll()).toEqual(before);
   });
   test('watches go on after a connection was closed', async () => {
-    const { repo, service, db, h } = await appWithHabit();
+    const { repo, db, h } = await appWithHabit();
     const seen: number[] = [];
     const stop = repo.watchBetween(today, today)((entries) => seen.push(entries.length), (error) => { throw error; });
     await expect.poll(() => seen).toEqual([0]);
     db.backendDB().close();
-    await service.addStep(h, today);
+    await addStep(repo, h, today);
     await expect.poll(() => seen.at(-1)).toBe(1);
     stop();
   });
   test('a save that keeps failing is reported', async () => {
-    const { repo, service, db, h } = await appWithHabit();
+    const { repo, db, h } = await appWithHabit();
     const spy = vi.spyOn(db, 'transaction').mockRejectedValue(lost());
-    await expect(service.addStep(h, today)).rejects.toThrow('server lost');
+    await expect(addStep(repo, h, today)).rejects.toThrow('server lost');
     expect(spy).toHaveBeenCalledTimes(2);
     spy.mockRestore();
     expect((await repo.readAll()).entries).toHaveLength(1);
@@ -170,6 +170,6 @@ describe('a connection that iOS closed', () => {
   test('a refused amount is a rejection, not a throw, so that the user hears of it', async () => {
     const { service, h } = await appWithHabit();
     await expect(service.setAmount(h, today, -1)).rejects.toThrow('0 or more');
-    await expect(service.addStep(habit({ id: 'gone' }), today)).rejects.toThrow('no longer exists');
+    await expect(service.finish(habit({ id: 'gone' }), today)).rejects.toThrow('no longer exists');
   });
 });

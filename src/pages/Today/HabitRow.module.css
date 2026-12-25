@@ -3,6 +3,12 @@
 .open > svg { color: var(--text-2); }
 .open:active { opacity: 0.6; }
 .log { position: relative; isolation: isolate; flex: none; min-width: 46%; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+/* An amount has two buttons. The lamp's reaches into the space around it, for the finger. */
+div.log { max-width: 62%; gap: 0; align-items: stretch; }
+.number { flex: 1; line-height: 1.2; text-align: end; text-wrap: balance; }
+.number:active { opacity: 0.6; }
+.finish { position: relative; display: grid; place-items: center end; width: 38px; }
+.finish::after { content: ''; position: absolute; inset: 0 -8px 0 0; }
 
 .lamp {
   position: relative; display: grid; place-items: center; width: 26px; height: 26px; border: 1.5px solid var(--wave); border-radius: 50%;
@@ -13,8 +19,14 @@
   background: radial-gradient(closest-side, var(--wave) 36%, color-mix(in srgb, var(--wave) 34%, transparent) 52%, color-mix(in srgb, var(--wave) 10%, transparent) 74%, transparent);
   transition: opacity 140ms, transform 420ms cubic-bezier(0.2, 1.5, 0.4, 1);
 }
-.log:active .lamp { transform: scale(0.82); transition-duration: 60ms; }
+:is(button.log, .finish):active .lamp { transform: scale(0.82); transition-duration: 60ms; }
+/* How much of the goal is reached, around the lamp. */
+.ring {
+  border-color: transparent;
+  background: radial-gradient(closest-side, var(--bg) calc(100% - 2px), transparent calc(100% - 1.5px)) border-box,
+    conic-gradient(var(--wave) calc(var(--share) * 360deg), var(--faint) 0) border-box;
+}
 .skipped .open { color: var(--text-2); }
-.skipped .lamp { border-color: var(--faint); color: var(--text-2); }
+.skipped .lamp, .slipped .lamp { border-color: var(--faint); color: var(--text-2); }
 .lit .lamp { background: var(--text); border-color: var(--text); color: var(--bg); }
 .lit .lamp::before { opacity: 0.75; transform: none; }

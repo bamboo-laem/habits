@@ -8,7 +8,7 @@ import { useSettings } from '../../app/useSettings';
 import { useToday } from '../../app/useToday';
 import type { DayBefore } from '../../application/habitService';
 import { EMPTY_LOG, isDone, isDue, isSkipped, type Habit, type HabitLog } from '../../domain/habit';
-import { addDays, formatDate, type LocalDate } from '../../domain/localDate';
+import { addDays, formatDate, startOfWeek, type LocalDate } from '../../domain/localDate';
 import { habitStats, weekdayCounts, type HabitStats } from '../../domain/stats';
 import { doneInLast30 } from '../../domain/status';
 import { AmountSheet } from '../AmountSheet';
@@ -24,7 +24,7 @@ import { EditHabitSheet } from './EditHabitSheet';
 import styles from './HabitSheet.module.css';
 import { MonthCalendar } from './MonthCalendar';
 import { WeekdayBars } from './WeekdayBars';
-import { YearGrid } from './YearGrid';
+import { YearGrid, YearMonths } from './YearGrid';
 
 /** One habit: how it is going, its history, and everything that can be changed about it. */
 export function HabitSheet({ habit, day, onClose }: { habit: Habit; day: LocalDate | undefined; onClose: () => void }) {
@@ -36,7 +36,7 @@ function History({ habit, shownDay }: { habit: Habit; shownDay: LocalDate | unde
   const { weekStart } = useSettings();
   const palette = usePalette();
   const today = useToday();
-  const log = useFullLog(habit.id);
+  const log = useFullLog(habit, today);
   const recent = useRecentLogs();
   const day = shownDay ?? today;
   // The recent weeks are already there, so the skip button does not have to wait for the whole history.
@@ -51,6 +51,7 @@ function History({ habit, shownDay }: { habit: Habit; shownDay: LocalDate | unde
     last30: doneInLast30(log, today),
   }, [habit, log, today, weekStart]);
   const isAmount = habit.kind === 'amount';
+  const year = { from: addDays(startOfWeek(today, weekStart), -52 * 7), to: today, weekStart };
 
   async function pick(date: LocalDate) {
     setLastSkip(null);
@@ -80,13 +81,16 @@ function History({ habit, shownDay }: { habit: Habit; shownDay: LocalDate | unde
           <dl className={styles.stats}>
             {numbers(habit, summary.stats, summary.last30).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
-          <YearGrid log={log} today={today} weekStart={weekStart} />
+          <div>
+            <YearMonths {...year} />
+            <YearGrid log={log} {...year} label="in the past year" />
+          </div>
           <section className={styles.section}>
             <MonthCalendar habit={habit} log={log} today={today} weekStart={weekStart} skipping={skipping} onPick={(date) => void pick(date)} />
             <div className={styles.mode}>
               <span className="muted">A tap marks a day</span>
               <Segmented label="A tap marks a day" value={skipping ? 'skip' : 'log'} onChange={(mode) => setSkipping(mode === 'skip')}
-                options={[{ value: 'log', label: isAmount ? 'Amount' : 'Done' }, { value: 'skip', label: 'Skipped' }]} />
+                options={[{ value: 'log', label: isAmount ? 'Amount' : habit.avoid ? 'Slipped' : 'Done' }, { value: 'skip', label: 'Skipped' }]} />
             </div>
             <div role="status" className={styles.message}>
               {lastSkip && (
@@ -112,7 +116,7 @@ function History({ habit, shownDay }: { habit: Habit; shownDay: LocalDate | unde
           )}
         </>
       )}
-      <Actions habit={habit} loggedDays={log && [...log.values()].filter((entry) => !isSkipped(entry)).length} />
+      <Actions habit={habit} loggedDays={habit.avoid ? undefined : log && [...log.values()].filter((entry) => !isSkipped(entry)).length} />
       {amountDay && <AmountSheet habit={habit} date={amountDay} entry={log?.get(amountDay)} light={waveColor(palette, habit.wave)} onClose={() => setAmountDay(null)} />}
     </div>
   );
@@ -125,7 +129,7 @@ function SkipDay({ habit, log, day, today }: { habit: Habit; log: HabitLog; day:
   const close = useCloseSheet();
   const entry = log.get(day);
   const skipped = isSkipped(entry);
-  if (habit.archived || isDone(entry) || !(skipped || isDue(habit, day))) return null;
+  if (habit.archived || (isDone(entry) && !habit.avoid) || !(skipped || isDue(habit, day))) return null;
 
   async function change() {
     const changing = service.setSkipped(habit, day, !skipped);
@@ -149,7 +153,7 @@ function numbers(habit: Habit, stats: HabitStats, last30: number): [label: strin
   ];
 }
 
-/** `loggedDays` is undefined while the history loads. */
+/** `loggedDays` is undefined while the history loads, and for something to avoid, which nobody logs. */
 function Actions({ habit, loggedDays }: { habit: Habit; loggedDays: number | undefined }) {
   const { service, run } = useApp();
   const toast = useToast();

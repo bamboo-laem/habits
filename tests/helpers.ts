@@ -2,7 +2,7 @@ import Dexie from 'dexie';
 import { CategoryService } from '../src/application/categoryService';
 import { HabitService } from '../src/application/habitService';
 import { SafetyService } from '../src/application/safetyService';
-import type { Watch } from '../src/application/ports';
+import type { HabitRepository, Watch } from '../src/application/ports';
 import { DexieHabitRepository } from '../src/data/dexieHabitRepository';
 import { DexieSafetyCopies } from '../src/data/dexieSafetyCopies';
 import type { Entry, Habit } from '../src/domain/habit';
@@ -36,6 +36,11 @@ export function openApp(name: string = crypto.randomUUID(), now?: () => Date) {
   const { db } = repo as unknown as { db: Dexie };
   return { copies, repo, safety, service, categoryService, db };
 }
+
+/** Adds to an amount, reading and writing in one go. Resolves to what undoDay needs. */
+export const addStep = async (repo: HabitRepository, { id, step, target }: Habit, date: LocalDate) => ({
+  habitId: id, date, entry: await repo.updateEntry(id, date, (current) => ({ habitId: id, date, value: (current?.value ?? 0) + step, target })),
+});
 
 export const firstOf = <T>(watch: Watch<T>) => new Promise<T>((resolve, reject) => {
   const stop = watch((data) => { stop(); resolve(data); }, reject);

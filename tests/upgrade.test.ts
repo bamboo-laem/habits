@@ -64,6 +64,30 @@ test('version 2 rows come through exactly, with room for a category and a cue', 
   expect(readBackup(text)).toEqual(await repo.readAll());
 });
 
+test('version 3 rows come through exactly, with a copy from before the upgrade', async () => {
+  const name = crypto.randomUUID();
+  const old = new Dexie(name);
+  old.version(3).stores({ habits: 'id', entries: '[habitId+date], date', categories: 'id' });
+  const rows = [habit({ id: 'a', categoryId: 'c', cue: 'After lunch' }), habit({ id: 'b', order: 1, archived: true })];
+  const entries = [...entriesFor(rows, 300), { habitId: 'a', date: d('2020-01-01'), value: 0, target: 1, skipped: true as const }];
+  const categories = [{ id: 'c', name: 'Work', order: 0 }];
+  await old.table('habits').bulkAdd(rows);
+  await old.table('entries').bulkAdd(entries);
+  await old.table('categories').bulkAdd(categories);
+  old.close();
+
+  const { repo, copies } = openApp(name);
+  const after = await repo.readAll();
+  expect(after).toMatchObject({ habits: rows, categories });
+  expect(after.entries).toHaveLength(601);
+  expect(after.entries).toEqual(expect.arrayContaining(entries));
+  const [copy] = await copies.list();
+  expect(copy).toMatchObject({ reason: 'upgrade', habits: 2, entries: 601 });
+  const text = await copies.readText(copy!.id);
+  expect(JSON.parse(text)).toMatchObject({ version: 3 });
+  expect(readBackup(text)).toEqual(after);
+});
+
 test('a version 2 upgrade that fails midway leaves the data as it was', async () => {
   const rows = [habitV2(0, 0.2), habitV2(1, 0.7)];
   const entries = entriesFor(rows, 3);

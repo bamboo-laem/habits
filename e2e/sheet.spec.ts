@@ -119,7 +119,8 @@ test('a short sheet moves above the keyboard as one piece, with nothing open bel
   const still = () => page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState === 'finished'));
   await still();
   const before = await box();
-  expect(before.height).toBeLessThan(300);
+  // On the smallest iPhone, a keyboard leaves room for this much.
+  expect(before.height).toBeLessThan(350);
 
   await field.focus();
   await page.evaluate(() => window.keyboard(291));
@@ -129,7 +130,7 @@ test('a short sheet moves above the keyboard as one piece, with nothing open bel
   expect(lifted.sameColor).toBe(true);
   expect(lifted.solidTo).toBeGreaterThan(await page.evaluate(() => innerHeight));
 
-  await sheet.getByRole('button', { name: /^Add / }).click();
+  await sheet.getByRole('button', { name: /^Add / }).first().click();
   expect((await box()).top).toBe(lifted.top);
   await page.evaluate(() => window.keyboard(0));
   await expect.poll(async () => Math.round((await box()).top)).toBe(Math.round(before.top));

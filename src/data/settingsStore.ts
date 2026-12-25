@@ -1,5 +1,6 @@
 import type { KnownHabits } from '../application/dataState';
 import type { WeekStart } from '../domain/localDate';
+import type { Period } from '../domain/period';
 
 /** A code for the online backup that was asked for and not typed in yet. Without the code itself, it opens nothing. */
 export interface PendingCode {
@@ -22,13 +23,15 @@ export interface Settings {
   /** The stops of the user's own palette, or null until there is one. */
   ownColors: string[] | null;
   textSize: TextSize;
+  /** What Progress shows. */
+  period: Period;
   /** The keys of the sections that are folded on Today. */
   collapsed: string[];
   pendingCode: PendingCode | null;
 }
 
 const KEY = 'habit-tracker.settings';
-const DEFAULTS: Settings = { weekStart: 1, lastBackup: null, known: null, palette: 'spectrum', ownColors: null, textSize: 'small', collapsed: [], pendingCode: null };
+const DEFAULTS: Settings = { weekStart: 1, lastBackup: null, known: null, palette: 'spectrum', ownColors: null, textSize: 'small', period: 'twoWeeks', collapsed: [], pendingCode: null };
 
 function load(): Settings {
   try {

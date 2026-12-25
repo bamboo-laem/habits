@@ -1,0 +1,6 @@
+/* The same round tick as in a list of habits. */
+.tick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--tap); text-align: start; }
+.tick span { flex: 1; font-weight: 500; line-height: 1.2; }
+.tick i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--text-2); border-radius: 50%; }
+.tick[aria-checked='true'] i { border-color: var(--text); background: var(--text); color: var(--bg); }
+.tick:active { opacity: 0.6; }

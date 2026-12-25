@@ -35,8 +35,8 @@ function EditForm({ habit: current }: { habit: Habit }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const { kind, display, schedule } = habit;
-  const result: HabitDraft = { ...draft, kind, display, target: parseNumber(target), step: parseNumber(step) };
+  const { kind, display, schedule, avoid } = habit;
+  const result: HabitDraft = { ...draft, kind, display, ...(avoid && { avoid }), target: parseNumber(target), step: parseNumber(step) };
   const errors = submitted ? validateDraft(result) : {};
   const set = (change: Partial<typeof draft>) => setDraft({ ...draft, ...change });
 
@@ -72,15 +72,17 @@ function EditForm({ habit: current }: { habit: Habit }) {
         <FieldGroup title="Amount" columns={3}>
           <Field label="Goal" value={target} error={errors.target} inputMode="decimal" maxLength={12} onChange={setTarget} />
           <Field label="Of what?" value={draft.unit} error={errors.unit} autoCapitalize="none" maxLength={12} onChange={(unit) => set({ unit })} />
-          <Field label="A tap adds" value={step} error={errors.step} inputMode="decimal" maxLength={12} onChange={setStep} />
+          <Field label="+ adds" value={step} error={errors.step} inputMode="decimal" maxLength={12} onChange={setStep} />
         </FieldGroup>
       )}
-      <div>
-        <FrequencyField schedule={draft.schedule} error={errors.schedule} onChange={(next) => set({ schedule: next })} />
-        {draft.schedule !== schedule && <p className={`muted ${styles.note}`}>Streaks are counted again by the new rule. Your history stays.</p>}
-      </div>
-      <FieldGroup title="Cue and category">
-        <CueField value={draft.cue} error={errors.cue} onChange={(cue) => set({ cue })} />
+      {!avoid && (
+        <div>
+          <FrequencyField schedule={draft.schedule} error={errors.schedule} onChange={(next) => set({ schedule: next })} />
+          {draft.schedule !== schedule && <p className={`muted ${styles.note}`}>Streaks are counted again by the new rule. Your history stays.</p>}
+        </div>
+      )}
+      <FieldGroup title={avoid ? 'Category' : 'Cue and category'}>
+        {!avoid && <CueField value={draft.cue} error={errors.cue} onChange={(cue) => set({ cue })} />}
         <CategoryField choice={category} showError={submitted} />
       </FieldGroup>
       <div className="pinned">

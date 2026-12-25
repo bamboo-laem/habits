@@ -1,8 +1,9 @@
-.progress { --cell: clamp(15px, 4.6vw, 24px); --week: 6px; padding-top: 0; }
-/* The columns get what they need for bigger dates, and the names the rest. */
-.oneWeek { --cell: clamp(24px, 7vw, 34px); --week: 0px; }
+.progress { --cell: clamp(15px, 4.6vw, 24px); --week: 6px; }
+/* The columns get what they need, and the names the rest. */
+.week { --cell: clamp(24px, 7.2vw, 34px); --week: 0px; }
+.month { --cell: clamp(5px, 1.72vw, 9px); }
 .top {
-  position: sticky; z-index: 2; top: 0; margin: 0 calc(-1 * var(--side)); background: var(--bg);
+  position: relative; z-index: 2; margin: 0 calc(-1 * var(--side)); background: var(--bg);
   padding: calc(env(safe-area-inset-top, 0px) + 14px) var(--side) 0;
 }
 .step { display: grid; place-items: center; width: var(--tap); height: var(--tap); margin: -6px 0; }
@@ -16,9 +17,9 @@
   display: grid; align-content: center; justify-items: center; gap: 3px; width: var(--cell);
   color: var(--text-2); font-size: 12px; line-height: 1.25; font-variant-numeric: tabular-nums;
 }
-.oneWeek .dates button { font-size: 14px; }
+.week .dates button { font-size: 14px; }
 .dates button:active { opacity: 0.6; }
-.week { margin-left: var(--week); }
+.newWeek { margin-left: var(--week); }
 .dates .today { border-radius: 6px 6px 0 0; background: var(--surface); color: var(--text); font-weight: 700; }
 
 .name { flex: 1; padding: 4px 8px 4px 0; text-align: start; font-size: calc(14px * var(--type)); line-height: 1.15; }
@@ -35,6 +36,23 @@
 .missed { border: 1px solid var(--faint); }
 .skipped { height: 3px; border-radius: 1.5px; background: var(--skipped); }
 .off { width: 3px; height: 3px; border-radius: 50%; background: var(--faint); }
+
+.week .marks .mark:not(.off, .skipped) { width: 15px; height: 28px; border-radius: 4px; }
+/* Thin lines side by side. An outline would fill them. */
+.month .marks .mark { width: calc(var(--cell) - 2px); border-radius: 1.5px; }
+.month .marks .off { height: 3px; }
+.month .missed { border: 0; background: var(--line); }
+.numbers { flex: none; display: flex; align-items: center; color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.numbers span { width: var(--cell); white-space: nowrap; }
+.total { flex: none; align-self: center; width: calc(34px * var(--type)); text-align: end; color: var(--text-2); font-size: calc(13px * var(--type)); font-variant-numeric: tabular-nums; }
+.month .total { width: calc(26px * var(--type)); }
+
+.yearRow { display: block; width: 100%; padding: 8px 0 10px; text-align: start; }
+.yearRow:active { opacity: 0.6; }
+.yearName { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: calc(14px * var(--type)); line-height: 1.2; }
+.yearName > :first-child { overflow-wrap: anywhere; }
+.yearName > :last-child { flex: none; font-size: calc(13px * var(--type)); font-variant-numeric: tabular-nums; }
+.months { padding: 14px 0 2px; border-bottom: 1px solid var(--line); }
 
 .group { padding: 20px 0 4px; font-size: calc(17px * var(--type)); line-height: 1.2; }
 

@@ -27,6 +27,8 @@ class HabitDatabase extends Dexie {
       const habits = transaction.table<HabitV2>('habits');
       await habits.bulkPut(habitsFromVersion2(await habits.toArray()));
     });
+    // Habits can be something to avoid. No row changes, but older versions of the app would misread the new ones.
+    this.version(4).stores({});
   }
 }
 

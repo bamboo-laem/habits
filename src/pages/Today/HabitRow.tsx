@@ -1,5 +1,5 @@
-import { Check, Minus, Plus } from 'lucide-react';
-import { memo } from 'react';
+import { Check, Minus, X } from 'lucide-react';
+import { memo, type CSSProperties } from 'react';
 import { useApp } from '../../app/AppContext';
 import { useStatus } from '../../app/useLogs';
 import { usePalette } from '../../app/usePalette';
@@ -9,7 +9,8 @@ import { formatNumber } from '../../components/habitText';
 import { useSheets } from '../../components/Sheets';
 import { statusText } from '../../components/statusText';
 import { waveStyle } from '../../components/waveColor';
-import { isDone, isSkipped, type Entry, type Habit, type HabitLog } from '../../domain/habit';
+import { isSlip } from '../../domain/avoid';
+import { isDone, isSkipped, progress, type Entry, type Habit, type HabitLog } from '../../domain/habit';
 import type { LocalDate, WeekStart } from '../../domain/localDate';
 import styles from './HabitRow.module.css';
 
@@ -27,41 +28,50 @@ interface Props {
   onAmount: (id: string) => void;
 }
 
-/** The name opens the habit. The lamp logs it. */
+/** The name opens the habit, and the lamp logs it. An amount can also be set exactly, by its number. */
 export const HabitRow = memo(function HabitRow({ habit, log, entry, day, today, weekStart, group, onAmount }: Props) {
   const { service, run } = useApp();
   const palette = usePalette();
   const { openHabit } = useSheets();
   const going = statusText(useStatus(habit, log, today, weekStart), habit, today);
-  const { id, name, cue, kind, unit, step, target } = habit;
+  const { id, name, cue, kind, unit, target } = habit;
   const done = isDone(entry);
   const skipped = isSkipped(entry);
+  const slipped = isSlip(entry);
   const cueId = cue ? `cue-${id}` : undefined;
-  const status = skipped ? 'Skipped' : going;
+  const status = skipped ? 'Skipped' : slipped ? (day === today ? 'Slipped today' : 'Slipped') : going;
   const isCheck = kind === 'check';
   const amount = skipped ? 'Skipped' : `${formatNumber(entry?.value ?? 0)} of ${formatNumber(entry?.target ?? target)} ${unit}`;
 
   function tap() {
     if (isCheck) void run(service.toggle(habit, day));
-    // A full amount opens its sheet, so that a tap cannot overshoot.
+    // The whole goal at once. A tap on a full amount is to correct it.
     else if (done) onAmount(id);
-    else void run(service.addStep(habit, day));
+    else void run(service.finish(habit, day));
   }
+  const lamp = (
+    <span className={`${styles.lamp} ${!isCheck && !done && !skipped ? styles.ring : ''}`} style={{ '--share': progress(entry) } as CSSProperties}>
+      {done && <Check size={15} strokeWidth={2.8} aria-hidden />}
+      {skipped && <Minus size={15} strokeWidth={2.8} aria-hidden />}
+      {slipped && <X size={14} strokeWidth={2.6} aria-hidden />}
+    </span>
+  );
 
   return (
-    <div className={`${styles.row} ${done ? styles.lit : ''} ${skipped ? styles.skipped : ''}`} style={waveStyle(palette, habit.wave)} data-id={id} data-glide data-group={group}>
+    <div className={`${styles.row} ${done ? styles.lit : ''} ${skipped ? styles.skipped : ''} ${slipped ? styles.slipped : ''}`} style={waveStyle(palette, habit.wave)} data-id={id} data-glide data-group={group}>
       <button type="button" className={styles.open} aria-label={`Open ${name}`} aria-describedby={cueId} onClick={() => openHabit(habit, day)}>
         <HabitIcon name={habit.icon} size={18} /><HabitName cue={cue} cueId={cueId}>{name}</HabitName>
       </button>
-      <button type="button" className={styles.log} aria-pressed={isCheck ? done : undefined} onClick={tap}
-        aria-label={isCheck ? `${name}, ${status}` : `${name}, ${amount}. ${done ? 'Change amount' : `Add ${formatNumber(step)}`}`}>
-        <span className="muted">{isCheck || done ? status : amount}</span>
-        <span className={styles.lamp}>
-          {done && <Check size={15} strokeWidth={2.8} aria-hidden />}
-          {skipped && <Minus size={15} strokeWidth={2.8} aria-hidden />}
-          {!done && !skipped && !isCheck && <Plus size={15} strokeWidth={2.4} aria-hidden />}
-        </span>
-      </button>
+      {isCheck ? (
+        <button type="button" className={styles.log} aria-pressed={done} aria-label={`${name}, ${status}`} onClick={tap}>
+          <span className="muted">{status}</span>{lamp}
+        </button>
+      ) : (
+        <div className={styles.log}>
+          <button type="button" className={`muted ${styles.number}`} aria-label={`Set the amount for ${name}, ${amount}`} onClick={() => onAmount(id)}>{done ? status : amount}</button>
+          <button type="button" className={styles.finish} aria-label={`${name}, ${amount}. ${done ? 'Change amount' : 'Finish'}`} onClick={tap}>{lamp}</button>
+        </div>
+      )}
     </div>
   );
 });

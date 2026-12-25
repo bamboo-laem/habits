@@ -6,7 +6,7 @@ import { isDone, progress, weekGoal, type Habit, type HabitLog } from '../src/do
 import { addDays, eachDay } from '../src/domain/localDate';
 import { habitStats, recentStreak, weekdayCounts } from '../src/domain/stats';
 import { habitStatus } from '../src/domain/status';
-import { d, habit, logOf, openApp, skipped, withSkips } from './helpers';
+import { addStep, d, habit, logOf, openApp, skipped, withSkips } from './helpers';
 
 const today = d('2026-12-24'); // a Thursday
 const stats = (h: Habit, log: HabitLog) => habitStats(h, log, today, 1);
@@ -104,16 +104,16 @@ describe('saving a skip', () => {
   const skip = { ...logged(0), skipped: true };
 
   test('it replaces what was logged, and undo brings that back', async () => {
-    const { service, h, entries } = await amountHabit();
-    await service.addStep(h, today);
+    const { repo, service, h, entries } = await amountHabit();
+    await addStep(repo, h, today);
     const before = await service.setSkipped(h, today, true);
     expect(await entries()).toEqual([skip]);
     await service.undoDay(before);
     expect(await entries()).toEqual([logged(5)]);
   });
   test('logging replaces it, and undo brings it back', async () => {
-    const { service, h, entries } = await amountHabit();
-    for (const log of [() => service.addStep(h, today), () => service.setAmount(h, today, 5), () => service.toggle(h, today)]) {
+    const { repo, service, h, entries } = await amountHabit();
+    for (const log of [() => addStep(repo, h, today), () => service.setAmount(h, today, 5), () => service.toggle(h, today), () => service.finish(h, today)]) {
       await service.setSkipped(h, today, true);
       const before = await log();
       expect((await entries())[0]).not.toHaveProperty('skipped');
@@ -122,17 +122,17 @@ describe('saving a skip', () => {
     }
   });
   test('taking it back empties the day, and leaves a logged day alone', async () => {
-    const { service, h, entries } = await amountHabit();
+    const { repo, service, h, entries } = await amountHabit();
     await service.setSkipped(h, today, true);
     await service.setSkipped(h, today, false);
     expect(await entries()).toEqual([]);
-    await service.addStep(h, today);
+    await addStep(repo, h, today);
     await service.setSkipped(h, today, false);
     expect(await entries()).toEqual([logged(5)]);
   });
   test('undo is right even when the connection was lost after saving', async () => {
-    const { service, db, h, entries } = await amountHabit();
-    await service.addStep(h, today);
+    const { repo, service, db, h, entries } = await amountHabit();
+    await addStep(repo, h, today);
     const run = db.transaction.bind(db) as (...args: unknown[]) => Promise<unknown>;
     vi.spyOn(db, 'transaction').mockImplementationOnce((async (...args: unknown[]) => {
       await run(...args);

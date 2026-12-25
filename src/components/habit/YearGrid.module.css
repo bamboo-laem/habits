@@ -1,6 +1,6 @@
 .months { position: relative; height: 18px; font-size: calc(13px * var(--type)); line-height: 1; color: var(--text-2); }
 .months span { position: absolute; white-space: nowrap; }
-.year { width: 100%; height: auto; }
+.year { display: block; width: 100%; height: auto; }
 .empty { fill: var(--surface-2); }
 .partial { fill: var(--wave); opacity: 0.45; }
 .done { fill: var(--wave); }

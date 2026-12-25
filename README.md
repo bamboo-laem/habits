@@ -35,13 +35,15 @@ Imports point one way. `tests/architecture.test.ts` fails if they do not.
 - **Palettes:** `src/theme/palettes.ts`. A new one is one line. Never rename an id, because phones have saved it.
 - **Habit colors:** a habit has a place, and the chosen palette decides its color there, through `src/components/waveColor.ts`.
 - **Categories:** `src/application/categoryService.ts` changes them, `src/domain/sections.ts` groups a day by them.
-- **Marks in Progress:** `src/pages/Progress/MarkRow.tsx`
+- **Marks in Progress:** `src/pages/Progress/MarkRow.tsx`, and `YearRow.tsx` for a year. The stretches of time are in `src/domain/period.ts`
 - **Icons to choose from:** `src/components/habitIcons.ts`
 - **The light on Today:** `src/components/light`. `film.ts` turns light into pixels and `lines.ts` says what is painted.
 - **Opening screen:** `src/components/start/Opening.tsx`. Browser tests hide it, except `e2e/opening.spec.ts`.
 - **Settings:** a row in `src/pages/Settings/SettingsPage.tsx`, and a sheet of its own that the row opens.
 - **Starter habits:** `src/components/starterHabits.ts`
 - **Streak and skip rules:** `src/domain/stats.ts` and `src/domain/due.ts`, with tests in `tests/stats.test.ts` and `tests/skip.test.ts`
+- **Quick amounts:** `src/domain/quickAmounts.ts` chooses the numbers on the buttons
+- **Habits to avoid:** `src/domain/avoid.ts`, with tests in `tests/avoid.test.ts`
 - **Saved fields:** add a new `version()` in `src/data/dexieHabitRepository.ts`, raise `BACKUP_VERSION`, and handle old files in `src/application/backup.ts`
 - **Safety copies:** what is kept in `src/application/safetyCopy.ts`, when they are made in `src/application/safetyService.ts`
 - **Online backup:** `src/application/online`. `sync.ts` compares and merges, `onlineBackup.ts` decides when.

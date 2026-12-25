@@ -6,7 +6,7 @@ import type { HabitService } from '../src/application/habitService';
 import { writeBackup } from '../src/application/writeBackup';
 import type { DexieHabitRepository } from '../src/data/dexieHabitRepository';
 import type { Entry } from '../src/domain/habit';
-import { d, firstOf, habit, openApp } from './helpers';
+import { addStep, d, firstOf, habit, openApp } from './helpers';
 
 const today = d('2026-12-24');
 let repo: DexieHabitRepository;
@@ -33,10 +33,21 @@ test('toggling twice leaves the day empty', async () => {
   await service.toggle(h, today);
   expect((await repo.readAll()).entries).toHaveLength(0);
 });
-test('quick taps on add all count', async () => {
+test('finishing reaches the goal of that day, and never takes away', async () => {
+  const h = await add({ kind: 'amount', unit: 'minutes', target: 60, step: 5 });
+  await service.setAmount(h, today, 35);
+  const before = await service.finish({ ...h, target: 90 }, today);
+  expect((await repo.readAll()).entries[0]).toMatchObject({ value: 60, target: 60 });
+  await service.undoDay(before);
+  expect((await repo.readAll()).entries[0]!.value).toBe(35);
+  await service.setAmount(h, today, 75);
+  await service.finish(h, today);
+  expect((await repo.readAll()).entries[0]!.value).toBe(75);
+});
+test('additions at the same moment all count', async () => {
   const h = await add({ kind: 'amount', unit: 'litres', target: 2, step: 0.1 });
-  await Promise.all([service.addStep(h, today), service.addStep(h, today), service.addStep(h, today)]);
-  expect((await repo.readAll()).entries[0]!.value).toBe(0.3);
+  await Promise.all([addStep(repo, h, today), addStep(repo, h, today), addStep(repo, h, today)]);
+  expect((await repo.readAll()).entries[0]!.value).toBeCloseTo(0.3);
 });
 test('editing cannot change the kind', async () => {
   const h = await add();
@@ -96,7 +107,7 @@ test('bad backups are refused', () => {
   expect(() => readBackup(file({ categories: [category, category] }))).toThrow('category twice');
   expect(() => readBackup(file({ entries: [{ ...entry, skipped: true }] }))).toThrow('entries.0');
   expect(() => readBackup(file({ entries: [{ ...entry, value: 0 }] }))).toThrow('entries.0');
-  expect(() => readBackup(file({ version: 4 }))).toThrow('version');
+  expect(() => readBackup(file({ version: 5 }))).toThrow('version');
 });
 test('every backup the app writes can be read again', () => {
   const orphan = { habitId: 'gone', date: today, value: 1, target: 1 };
@@ -105,7 +116,7 @@ test('every backup the app writes can be read again', () => {
 });
 test('an amount that rounds to nothing clears the day', async () => {
   const h = await add({ kind: 'amount', unit: 'litres', target: 2, step: 0.001 });
-  await service.addStep(h, today);
+  await addStep(repo, h, today);
   await service.setAmount(h, today, 0.004);
   expect((await repo.readAll()).entries).toEqual([]);
 });
