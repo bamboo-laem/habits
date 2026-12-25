@@ -46,7 +46,13 @@ export function DayStrip({ habits, day, today, weekStart, onPick }: Props) {
       if (weekInView(element) !== shown) element.scrollLeft = (WEEKS - 1 - shown) * element.clientWidth;
     };
     align();
-    const observer = new ResizeObserver(() => { element.scrollLeft = (WEEKS - 1 - shown) * element.clientWidth; });
+    let width = element.clientWidth;
+    const observer = new ResizeObserver(() => {
+      // It also reports once at the start. Moving the strip then would stop a swipe that has just begun.
+      if (element.clientWidth === width) return;
+      width = element.clientWidth;
+      element.scrollLeft = (WEEKS - 1 - shown) * width;
+    });
     observer.observe(element);
     return () => observer.disconnect();
   }, [shown]);

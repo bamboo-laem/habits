@@ -31,6 +31,19 @@ test('a swipe over the days goes back a week, and can be logged', async ({ page 
   await expect(strip(page).getByRole('button', { name: /done$/, pressed: true })).toBeInViewport();
 });
 
+test('a swipe that starts the moment a week has settled is not lost', async ({ page }) => {
+  await restore(page, madeUpBackup(2, 90).json);
+  await expect(heading(page, 'Today')).toBeVisible();
+  await strip(page).evaluate((element) => {
+    const title = document.querySelector('h1')!;
+    const back = () => element.scrollBy({ left: -element.clientWidth, behavior: 'smooth' });
+    const watcher = new MutationObserver(() => { watcher.disconnect(); back(); });
+    watcher.observe(title, { subtree: true, childList: true, characterData: true });
+    back();
+  });
+  await expect(heading(page, title(daysAgo(14)))).toBeVisible();
+});
+
 test('the calendar jumps to any month and year, and back', async ({ page }) => {
   await restore(page, madeUpBackup(2, 800).json);
   await heading(page, 'Today').getByRole('button').click();
